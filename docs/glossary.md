@@ -81,6 +81,8 @@ The project's vocabulary in one place. Each term has one meaning, and the docs u
 | Modeled on | The link from a synthetic case to the observed case it imitates. |
 | Snapshot | The frozen input rows and expected output of a case. |
 | Found by | The predicate that located an observed case in real data. Provenance, not the case itself. |
+| Drift | An observed case no longer matching the source it was captured from, because the data was repaired, corrected or deleted. |
+| Resolved at source | The status of an observed case whose anomaly no longer occurs in real data. The snapshot is kept as a record. |
 | Reserved key range | Keys set aside for synthetic data, which real keys never use. |
 | Background data | Ordinary generated rows that surround cases in an assembled dataset. |
 | Assembly | Combining all cases with background data into one dataset and running the pipeline end to end. |

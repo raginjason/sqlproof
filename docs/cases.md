@@ -129,8 +129,50 @@ Links are stored on the case only. The reverse index, from each rule to its case
 | `example_only` | Kept as an example. No general rule was found. |
 | `policy` | Turned into a run-time policy for bad source data. |
 | `retired` | No longer relevant. Kept for history. |
+| `resolved_at_source` | Observed cases only. The source data has since changed, so the case no longer occurs. The snapshot is kept as a record. |
 
 An existing collection can be imported as `unclassified` and linked gradually.
+
+## When the source data changes
+
+An observed case and a synthetic case answer to different things, so they age differently.
+
+| | Observed case | Synthetic case |
+| --- | --- | --- |
+| Validity depends on | Reality | The spec |
+| Goes out of date when | The source data is repaired, corrected or deleted | A rule it links to changes, or a source contract changes |
+| Affected by a backfill | Yes | No |
+
+Suppose observed case C-0142 shows a customer with no segment row, and synthetic case C-0318 is modeled on it. Then the gap is backfilled.
+
+**The observed case** no longer matches reality. Its `found_by` predicate returns nothing, and its snapshot differs from the current source. It is not wrong: it is a true record of what the data did when it was captured. Its status becomes `resolved_at_source`, and the snapshot is kept as the evidence for why a rule or exception was written.
+
+**The synthetic case stays in place.** Nothing about it depended on the source. It keeps exercising the handling for a customer with no segment row, for as long as the spec says that handling should exist. The `modeled_on` link remains as provenance, even if the observed case is later retired or deleted.
+
+What happens next depends on the spec, not on the data:
+
+| Spec decision | Observed case | Synthetic case |
+| --- | --- | --- |
+| Keep the exception and its handling | `resolved_at_source`, kept as a record | Unchanged |
+| Remove the exception, so the rule is universal again | `resolved_at_source` or `retired` | Kept, with its expectation inverted: the same data must now be flagged as a violation |
+| Rewrite the rule | Re-triaged against the new rule | Expected output updated, or retired |
+
+The second row is worth noting. When an exception is deleted, the cases that sat inside it become tests that the gap can never quietly reopen.
+
+### Detecting drift
+
+The tool can check observed cases against the source on a schedule and report what it finds. It never changes a case automatically.
+
+| Signal | Meaning |
+| --- | --- |
+| `found_by` matches fell to zero | The anomaly was repaired. Candidate for `resolved_at_source`. |
+| `found_by` matches are growing | The anomaly is live. For a case inside an exception, the exception is no longer closed. |
+| Snapshot rows differ from the source for the same keys | The record was corrected or has changed since capture. |
+| Keys in the snapshot no longer exist in the source | The record was deleted. Check whether the case must be deleted too. |
+
+Synthetic cases need no such check. They are rechecked whenever the spec or a source contract changes.
+
+This is the reason to keep both kinds. Observed cases tie the spec to what really happened, and they go stale as reality moves on. Synthetic cases hold the behavior in place regardless.
 
 ## What the links let the tool check
 
