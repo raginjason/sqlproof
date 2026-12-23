@@ -1,6 +1,8 @@
 # Cases
 
-A case is a concrete piece of data that taught someone something: an edge case, an anomaly, a boundary, or an ordinary example of the normal path. Many projects collect these long before they have a spec.
+A case is real data that taught someone something: an edge case, an anomaly, a boundary, or an ordinary example of the normal path. Many projects collect these long before they have a spec.
+
+Cases are observed, not constructed. They keep their real keys and real values. Data that is made up, however realistic, is a scenario, and it is a different artifact with different rules. See [Cases and scenarios](#cases-and-scenarios).
 
 This document describes how cases are recorded, how they link to rules, and how a whole collection can be assembled into one dataset to validate a pipeline end to end.
 
@@ -28,8 +30,8 @@ found_by:
   where: customers.created_at >= '2024-03-04' and no segment row
   matches_at_capture: 4812
 
-subject:
-  customers: [customer_id]     # the entity this case is about
+about:
+  customers: {customer_id: 88213}   # the real entity this case is about
 
 links:
   - {exception: segments-gap-2024, role: inside}
@@ -41,7 +43,7 @@ links:
 | `shows`, `expects` | One sentence each, in plain words. What the data does and what should come out. |
 | `data` | The frozen snapshot: minimal input rows across tables, and the expected output rows. |
 | `found_by` | The predicate that located the case in real data. Provenance, not the case itself. |
-| `subject` | Which entity the case is about, by key. Needed to combine cases safely. |
+| `about` | The real entity the case concerns, by its real key. Lets anyone look it up again. |
 | `links` | The rules, laws and exceptions this case bears on. |
 | `status` | Where the case is in triage. |
 
@@ -65,7 +67,38 @@ Guidelines:
 
 - **Store a predicate, not a whole query.** "Which rows" is the useful part. For a case inside an exception, the predicate is the exception's scope, so link to it instead of repeating it.
 - **Keep snapshots minimal.** Only the few rows that show the behavior, and only the columns that matter.
-- **Treat snapshots as sensitive.** Real rows need identifiers masked or replaced, and belong in a private project. A public repository should hold only synthetic cases. Where a real row cannot be kept, the predicate plus a generated equivalent is the fallback.
+- **Keep real keys.** The key is the link back to reality. It is what lets a case be looked up again, checked against the predicate and trusted. Cases are never re-keyed.
+- **Drop what the case does not need.** Names, emails and other personal attributes can usually be left out or blanked without weakening the case. Keep the keys and the columns the behavior depends on.
+- **Treat snapshots as sensitive.** They are production rows. They belong under the same access controls as the source, which may mean a governed schema on the data platform, with only the metadata file in version control. A public repository holds scenarios only.
+- **Honor deletion.** If a real record must be erased, the case that contains it must go too. A scenario modeled on it can take its place.
+
+## Cases and scenarios
+
+| | Case | Scenario |
+| --- | --- | --- |
+| Origin | Observed in real data | Constructed, by hand or by a generator |
+| Keys | Real. Never changed. | Assigned from a reserved range at creation, so they cannot collide with real keys or with each other. |
+| Evidence that something happens | Yes | No. It shows what would happen if it did. |
+| Can be looked up in the source | Yes, by key or by predicate | No |
+| Safe to publish | Usually not | Yes |
+| Typical use | Grounding a rule, witnessing an exception | Filling gaps: combinations never observed, boundaries, background volume |
+| Recorded with | `found_by`, `captured`, `about` | `generated_by` or `modeled_on` |
+
+Both link to rules with the same roles, and both can be replayed. The difference is what they prove. A case shows that reality does this. A scenario shows what the pipeline does with data of this shape.
+
+A scenario can be modeled on a case:
+
+```yaml
+id: S-0031
+kind: scenario
+modeled_on: C-0142
+title: Customer with no segment row, synthetic
+data: scenarios/S-0031/
+```
+
+That is the route for publishing an example of a real anomaly, and for keeping a stand-in when the real case has to be deleted.
+
+Keying is settled when the data is created. Scenarios are keyed properly from the outset. Cases already are. Nothing is re-keyed afterwards.
 
 ## Links and roles
 
@@ -110,29 +143,28 @@ Cases also connect onward. A case links to a rule, and the rule links to the dec
 
 ## Assembling every case into one dataset
 
-Replaying cases one at a time checks each in isolation. A stronger test builds all of them into a single dataset, runs the whole pipeline once from sources to reports, and validates everything together.
+Replaying cases one at a time checks each in isolation. A stronger test combines all of them into a single dataset, runs the whole pipeline once from sources to reports, and validates everything together.
 
 ```text
-  all cases  --+
-               +-->  assemble  -->  one dataset  -->  run pipeline end to end  -->  validate
-  background --+
-  (generated from the spec)
+  cases (real keys)          --+
+                               +-->  union  -->  one dataset  -->  run pipeline end to end  -->  validate
+  scenarios and background   --+
+  (synthetic, reserved keys)
 ```
 
-This is a data generation task. The generator reads the cases and the spec and produces one coherent world.
+Because cases keep their real keys and synthetic data is keyed from a reserved range, combining them is a union. Nothing is remapped, and expected outputs stay valid as captured.
 
 ### What assembly has to solve
 
 | Problem | Example | Approach |
 | --- | --- | --- |
-| Key collisions | Two cases both use `customer_id = 7`. | Re-key each case into its own id range. The `subject` field says which keys to remap. |
-| Referential closure | A case has an order line but not its customer. | Each snapshot carries the rows it depends on, or the generator supplies them from the spec. |
-| Conflicting facts | One case says customer 7 has a segment, another says it does not. | Resolved by re-keying. If the same real entity is meant, the cases must be merged by hand. |
-| Meaningful values | A date that places a row inside an exception's scope. | Remap identities only. Leave values that rules depend on untouched. |
-| Realistic surroundings | Twenty edge cases and nothing else is not a realistic table. | Generate ordinary background rows from the spec, in separate id ranges. |
-| Expected outputs | Expected rows refer to the old keys. | Apply the same remapping to the expected output. |
+| Referential closure | A case has an order line but not its customer. | Capture the rows a case depends on when the case is captured. |
+| The same entity in two cases | Two cases both include customer 88213. | Identical rows merge. Rows that differ mean the entity changed between captures, which is recorded as history or resolved by hand. |
+| Cases captured at different times | A case from last year predates a column added since. | Snapshots are migrated when a source contract changes, as any fixture would be. |
+| Realistic surroundings | Twenty edge cases and nothing else is not a realistic table. | Generate ordinary background rows from the spec, in the reserved key range. |
+| Collisions with synthetic data | A generated key equals a real one. | Prevented by the reserved range. Checked at assembly. |
 
-Re-keying is safe only if the case says which columns are identities and which carry meaning. That is the reason for `subject`.
+Two cases that share a real entity are related in reality, and the assembled dataset keeps that relationship. Re-keying would have erased it.
 
 ### What gets validated
 
@@ -153,10 +185,10 @@ The last check is worth singling out. If a case passes alone and fails in combin
 - **A test of reports, not only tables.** Cases reach the final outputs through every intermediate step.
 - **A rehearsal for cutover.** After the old system is gone, the assembled dataset is the standing end-to-end reference.
 - **A check on the run-time layer.** It shows that the right alarms fire for the right rows.
-- **A shared environment.** Development and demos get a dataset in which every known edge case is present and labeled.
+- **A shared environment.** Development gets a dataset in which every known edge case is present and labeled. Because it contains real rows, it needs the same access controls as the cases. A scenarios-only build is the version that can be shared widely.
 
 ### Limits
 
 - **It is still a test.** It covers the cases that were collected, plus background. Proofs are what cover all data.
-- **Background can mask problems.** Keep it plain, and keep its id ranges separate from the cases.
+- **Background can mask problems.** Keep it plain, and keep it in the reserved key range.
 - **Scale effects are out of reach.** A few thousand rows will not show what a billion do.

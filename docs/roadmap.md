@@ -60,7 +60,8 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 | Run-time handoff | A defined format for the assumption list that a run-time tool can execute. |
 | Reconciliation | Settling windows and open items for laws between systems. |
 | Case format and runner | Cases with identities, links and statuses. Replay each case, and report orphan cases, ungrounded rules and unwitnessed exceptions. |
-| End-to-end assembly | Combine every case with generated background into one dataset, run the whole pipeline and validate, including a no-interference check. |
+| Scenarios | Synthetic counterparts to cases, keyed from a reserved range, optionally modeled on a case. |
+| End-to-end assembly | Union every case with scenarios and generated background into one dataset, run the whole pipeline and validate, including a no-interference check. |
 | Generator-readable spec | Tighten the format so a test data generator can read contracts, assumptions, exceptions and laws. |
 | Trust ledger | Generated report of everything relied on but not proved. |
 | Soundness | Proof of the inference rules in a proof assistant, or a certificate checker. |
@@ -81,7 +82,8 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 - **Reuse.** How much of the existing grain-checking work can be reused directly?
 - **Vocabulary limit.** Where is the line between a pattern worth adding and a rule that should stay stated?
 - **Run-time target.** Which run-time tool should consume the assumption list first?
-- **Case re-keying.** How much must a case declare for its keys to be remapped safely when cases are combined?
+- **Where case data lives.** Cases are real rows. Should snapshots sit in version control, or in a governed schema on the data platform with only metadata in version control?
+- **Reserved key ranges.** What is a workable convention for synthetic keys that can never collide with real ones, across integer, string and composite keys?
 - **Built-in sanity rules.** Should the checker reject constant columns or always-empty outputs with no spec at all? Undecided. See [partial-by-design.md](partial-by-design.md#open-questions).
 - **Anchoring report.** Should the checker break the SQL in small ways and report what nothing notices?
 - **Name.** `sqlproof` collides with an existing PyPI package. See [naming.md](naming.md).

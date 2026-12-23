@@ -252,7 +252,7 @@ The ledger shows where bugs can still hide. Shrinking it over time is the roadma
 | --- | --- |
 | Assumption | A fact about input data that a proof relies on. |
 | Assumption list | The checker's output of assumptions not enforced by the platform. |
-| Case | A concrete piece of data with an identity, an expected output and links to the rules it bears on. |
+| Case | Real, observed data with an identity, an expected output and links to the rules it bears on. Keeps its real keys. |
 | Contract | A description of one dataset: schema, keys, relationships, rules. |
 | Anchored | Held in place by a proof, the lineage lock or an example. |
 | Example | A sample input with its expected output. |
@@ -266,6 +266,7 @@ The ledger shows where bugs can still hide. Shrinking it over time is the roadma
 | Lemma | A contract on an intermediate dataset, used as a stepping stone in a proof. |
 | Open item | A row or pair of rows whose reconciliation has not settled. |
 | Pattern | A named kind of table with built-in proof obligations. |
+| Scenario | Constructed data, keyed from a reserved range. Shows what the pipeline does with data of a given shape. |
 | Spec | Contracts, laws, exceptions and stated rules together. |
 | Stated rule | A rule recorded as a sentence with tests, not proved. |
 | Trust ledger | The list of everything relied on but not proved. |

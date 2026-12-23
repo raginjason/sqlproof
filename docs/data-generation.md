@@ -27,11 +27,11 @@ sqlproof does not have to be the generator. The requirement is that the spec is 
 | Decision tables | One row per branch, plus rows that fall to the default. |
 | Patterns | SCD2 histories with version changes, late-arriving facts, boundary timestamps. |
 | Checker counterexamples | The exact rows from a Disproven verdict, as a reusable fixture. |
-| Collected cases | One combined dataset containing every case, re-keyed and surrounded by background rows. |
+| Collected cases | Background rows to surround them, and a synthetic scenario modeled on any case. The cases themselves are used as captured. |
 
 ## Assembling all cases end to end
 
-A second generation task starts from the collected cases instead of from the spec alone. The generator takes every case, re-keys each so they cannot collide, supplies the rows they depend on, surrounds them with ordinary background data generated from the spec, and produces one coherent dataset.
+A second generation task starts from the collected cases. Cases are real data and keep their real keys. The generator's job is everything around them: ordinary background rows and any synthetic scenarios, keyed from a reserved range so they cannot collide with real keys. The cases and the generated data are then combined by a plain union into one coherent dataset.
 
 The whole pipeline is then run once, from sources to reports, and validated: every case's expected rows are present, every law holds across the combined data, the run-time checks fire for exactly the right rows, and each case gives the same result in the full run as it did alone.
 
@@ -51,7 +51,7 @@ See [cases.md](cases.md#assembling-every-case-into-one-dataset) for what assembl
 - **Declarative scopes.** Exception scopes and filters are predicates a generator can satisfy or negate, not free text.
 - **Explicit value domains.** Allowed values, ranges and formats are stated, so generated values are plausible.
 - **Named assumptions.** Each assumption has an identity, so a generator can target one.
-- **Identity and meaning kept apart.** Cases say which columns are keys that may be remapped and which values rules depend on, so cases can be combined safely.
+- **A reserved key range.** Generated data is keyed correctly when it is created, in a range real keys never use. Nothing is re-keyed later.
 - **Time made explicit.** Settling windows, validity intervals and lateness bounds are numbers, not prose.
 
 Stated rules, which are a sentence and a set of tests, are the part a generator cannot use. That is one more reason to keep them few.
