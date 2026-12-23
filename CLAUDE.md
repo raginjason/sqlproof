@@ -1,6 +1,6 @@
 # Working in this repository
 
-sqlproof is a design-stage project: a static checker that proves what SQL does to data in flow, between data contracts that describe it at rest. It is not a SQL or code generator. There is no code yet.
+sqlproof is a design-stage project: a static checker that proves what a pipeline does to data in flow, between data contracts that describe it at rest. Claims are written in SQL. The implementation may be SQL or another technology. It is not a code generator. There is no code yet.
 
 ## Read first
 
@@ -19,7 +19,8 @@ sqlproof is a design-stage project: a static checker that proves what SQL does t
 - **Maintain the glossary.** When a change introduces, renames or retires a term, update `docs/glossary.md` in the same change. If two documents disagree on a word, the glossary decides.
 - **Do not grow the spec vocabulary casually.** New patterns, laws or syntax need an issue and a decision first.
 - **The spec is partial by design.** Do not push it toward a complete description or a source-to-target mapping. See `docs/partial-by-design.md`.
-- **No SQL generation.** The tool judges SQL. It never writes or rewrites it. Do not add features that emit SQL.
+- **No pipeline code generation.** The tool judges an implementation. It never writes or rewrites one, in any language. The only SQL it may produce is check queries that test claims against output tables.
+- **Claims are SQL, implementations are not assumed to be.** Keep the checker's rules independent of the implementation technology. See `docs/claims-and-implementations.md`.
 - **Keep examples generic.** This repository is public. Use the order and ledger domain from the docs. Do not add details from any real company's systems or data. Only synthetic cases belong here, never observed ones.
 
 ## Process

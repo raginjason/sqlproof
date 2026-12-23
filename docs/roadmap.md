@@ -25,6 +25,7 @@ Keep it small. Proving arbitrary SQL correct is too much. The first version prov
 
 **Out of scope for v0:**
 
+- Implementations other than SQL. Claims are SQL in every version.
 - Value-level proofs.
 - Window functions.
 - SCD2 and temporal joins.
@@ -65,6 +66,8 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 | End-to-end assembly | Union observed cases, synthetic cases and generated background into one dataset, run the whole pipeline and validate, including a no-interference check. |
 | Generator-readable spec | Tighten the format so a test data generator can read contracts, assumptions, exceptions and laws. |
 | Trust ledger | Generated report of everything relied on but not proved. |
+| Check query writer | Turn claims into queries that test them against output tables, so the upper rungs work for any implementation technology. |
+| More implementation readers | dbt through compiled SQL. PySpark and Scala through the Spark plan. Declarative frameworks where the plan is exposed. |
 | Soundness | Proof of the inference rules in a proof assistant, or a certificate checker. |
 
 ## Known hard parts
@@ -87,6 +90,7 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 - **Reserved key ranges.** What is a workable convention for synthetic keys that can never collide with real ones, across integer, string and composite keys?
 - **Built-in sanity rules.** Should the checker reject constant columns or always-empty outputs with no spec at all? Undecided. See [partial-by-design.md](partial-by-design.md#open-questions).
 - **Anchoring report.** Should the checker break the SQL in small ways and report what nothing notices?
+- **Reading non-SQL implementations.** Is building a plan against empty tables reliable enough to prove things about PySpark and Scala jobs? What does each declarative framework expose?
 - **Name.** `sqlproof` collides with an existing PyPI package. See [naming.md](naming.md).
 - **Earlier doubts.** This idea was considered earlier in 2026 and set aside. The reason was not recorded. If it resurfaces, write it down here.
 
@@ -96,7 +100,7 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 - Verifying the execution engine.
 - Replacing run-time data tests.
 - Judging whether a spec is correct or a design is good.
-- Generating SQL or any other code. Implementors write it. The checker judges it. This is a deliberate boundary, not a missing feature.
+- Generating pipeline code in any language. Implementors write it. The checker judges it. This is a deliberate boundary, not a missing feature. Check queries that test claims are the only SQL the tool writes.
 - A complete specification of any transformation. The spec is partial by design.
 - Source-to-target mapping. Lineage is generated and approved, not written.
 - Being a data generator. The spec should be readable by one.

@@ -9,9 +9,15 @@ The project's vocabulary in one place. Each term has one meaning, and the docs u
 | Term | Definition |
 | --- | --- |
 | Spec | Everything that states what must be true: contracts, flow claims, exceptions and stated rules. Owned by people. |
-| Checker | The deterministic program that decides whether SQL satisfies the spec. |
-| Implementor | Whoever writes the SQL. An engineer or an agent. |
+| Checker | The deterministic program that decides whether an implementation satisfies the spec. |
+| Implementor | Whoever writes the implementation. An engineer or an agent. |
 | Spec owner | Whoever writes and approves the spec. |
+| Claim | One statement in the spec that can be checked: a rule, a law, a measure definition, an exception's terms. |
+| Claim language | SQL. The language claims are written in. Separate from the implementation's language. |
+| Implementation | The pipeline code that produces the tables, in any technology. |
+| Claim reader | The component that parses the SQL in the spec. Always present. |
+| Implementation reader | The component that turns an implementation into the checker's internal form. One per technology. Needed only for proofs. |
+| Check query | A query generated from a claim that tests it against output tables. Used on the upper rungs. |
 | Data at rest | A dataset as it sits: columns, types, keys, quality rules. Described by a contract. |
 | Data in flow | What a transformation does between datasets. Described by flow claims. |
 | Contract | A description of one dataset at rest: schema, keys, relationships, rules. |
@@ -28,7 +34,8 @@ The project's vocabulary in one place. Each term has one meaning, and the docs u
 | Verdict | The checker's answer for one claim: Proven, Disproven or Unknown. |
 | Proven | Holds for all data that meets the listed assumptions. |
 | Disproven | Does not hold. Comes with a counterexample. |
-| Unknown | The checker cannot follow the SQL and makes no claim. |
+| Unknown | The checker cannot follow the implementation and makes no claim. |
+| Tested | The standing of a claim that holds on everything that was run but is not proven, for example when no reader exists for the implementation. |
 | Counterexample | A concrete row or set of rows, constructed without reading data, that breaks a claim. |
 | Fail safe | The rule that anything not explicitly modeled is Unknown, never Proven. |
 | Lemma | A contract on an intermediate dataset, used as a stepping stone in a proof. Optional. |

@@ -36,10 +36,12 @@ The spec contains both. Contracts are the fixed points, and the flow claims conn
 
 ### The three parts
 
-sqlproof does not generate SQL. It anchors what the SQL must be by stating requirements concretely and proving the SQL meets them.
+sqlproof does not generate pipeline code. It anchors what the implementation must do by stating requirements concretely and proving the implementation meets them.
+
+Claims in the spec are written in SQL. That is separate from the implementation's language. See [claims-and-implementations.md](claims-and-implementations.md).
 
 - **Spec:** what must be true about the data. It is written and approved by people.
-- **SQL:** the implementation. It can be written by an engineer or an agent, in any structure.
+- **Implementation:** the pipeline. It can be written by an engineer or an agent, in any structure and in any technology. The docs mostly show SQL, because that is what the first version can prove.
 - **Checker:** a deterministic program that decides whether the SQL satisfies the spec. It contains no machine learning and gives the same answer every time.
 
 How the flow is expressed in SQL is up to the engineer or agent. The spec states what must hold, and the implementor chooses the form.

@@ -26,6 +26,15 @@ This document describes the rungs, what each can find, and the rule for moving b
 
 Rung 3 deserves a definition. Each observed case records the predicate that found it. Run all of those predicates against production and take every row they select, plus the related rows needed to process them. A case is one example of a behavior. Filtered production is every real instance of every known behavior, and nothing else.
 
+## Claims are SQL, execution is not
+
+Claims in the spec are written in SQL. That does not mean any rung executes SQL, or that the pipeline is SQL.
+
+- **Rung 0** reads the implementation and reasons about it. It needs a reader for whatever technology the implementation uses.
+- **Rungs 1 to 4** run the real implementation, whatever it is, and check the tables that land. Claims are evaluated as check queries against those tables.
+
+So a pipeline written in PySpark or a declarative framework climbs the same ladder with the same spec. If there is no reader for it yet, rung 0 returns Unknown and the claims are tested on the upper rungs without being proven. See [claims-and-implementations.md](claims-and-implementations.md).
+
 ## What each rung can find
 
 | Rung | Finds | Cannot find |

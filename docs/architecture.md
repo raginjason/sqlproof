@@ -5,38 +5,42 @@
 ## Overview
 
 ```text
-  spec (contracts, laws, exceptions)        SQL models
-              |                                 |
-              v                                 v
-        spec loader                     SQL frontend
-              |                     (parse, resolve, lower)
-              |                                 |
-              +------------> IR <---------------+
-                              |
-                +-------------+-------------+
-                |                           |
-        structural checker             value checker
-     (keys, grain, row counts)        (SMT solver)
-                |                           |
-                +-------------+-------------+
-                              |
-                              v
-              verdicts + counterexamples + assumption list
+  spec (claims in SQL)                 implementation
+          |                     (SQL first; others later)
+          v                                  |
+     claim reader                   implementation reader
+          |                     (parse or read plan, lower)
+          |                                  |
+          +--------------> IR <--------------+
+                            |
+              +-------------+-------------+
+              |                           |
+      structural checker             value checker
+   (keys, grain, row counts)        (SMT solver)
+              |                           |
+              +-------------+-------------+
+                            |
+                            v
+        verdicts + counterexamples + assumption list + lineage
 ```
 
-The checker is a static tool. It runs at build time and its proofs never read data. The example runner is a separate, optional component that executes SQL on small sample inputs.
+The checker is a static tool. It runs at build time and its proofs never read data. The case runner is a separate, optional component that executes the implementation on small sample inputs.
+
+SQL appears twice in this picture, in different roles. Claims in the spec are SQL expressions, always. The implementation is SQL in the first version and may be another technology later, through a different reader. See [claims-and-implementations.md](claims-and-implementations.md).
 
 ## Components
 
 | Component | Job |
 | --- | --- |
 | Spec loader | Reads contracts, laws and exceptions into an internal model. |
-| SQL frontend | Parses SQL, resolves columns and stars, and lowers the result to the IR. |
+| Claim reader | Parses the SQL expressions and predicates in the spec into the IR. Always present. |
+| Implementation reader | Turns an implementation into the IR. The first one parses SQL, resolves columns and stars, and lowers the result. Others would read a plan. |
+| Check query writer | Turns claims into queries that test them against output tables, for the upper rungs. Writes checks, never pipeline code. |
 | IR | A small relational algebra: project, filter, key-join, group-by, union and a few window forms. Internal only. Nobody writes it by hand. |
 | Structural checker | Propagates properties through each operator and compares the result with the declared output contract. |
 | Value checker | Translates column expressions and spec expressions to solver terms and asks whether they can differ. |
 | Lineage lock | Derives which source columns feed each output column, and compares the result with the approved lock. |
-| Example runner | Runs sample inputs through the SQL and compares with expected outputs. This is the one part that executes SQL. |
+| Case runner | Runs each case's input through the real implementation and compares with the expected output. Works for any implementation technology. |
 | Reporter | Emits verdicts, counterexamples as ordinary rows with real column names, and the assumption list. |
 
 ## The property system
@@ -97,14 +101,14 @@ A false Proven is worse than having no checker. The design guards against it in 
 The verification chain stops at the execution engine. sqlproof trusts:
 
 - That the engine implements relational semantics as modeled.
-- The SQL frontend's parsing and lowering.
+- The claim reader and each implementation reader: their parsing and lowering.
 - The translation to solver terms.
 - The run-time checks on assumptions.
 - Orchestration: that each intermediate was rebuilt from current upstream data.
 
 ## Supported subset
 
-The frontend supports a subset of SQL. Anything outside it is rejected as "not provable", which is different from "wrong". Expected to be outside the subset at first:
+The SQL implementation reader supports a subset of SQL. Anything outside it is rejected as "not provable", which is different from "wrong". Expected to be outside the subset at first:
 
 - User-defined functions.
 - Non-deterministic functions.

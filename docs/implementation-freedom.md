@@ -4,6 +4,8 @@ A primary goal of sqlproof is to let agents and engineers iterate on data transf
 
 The spec fixes what must be true of the result. How that flow is expressed is up to the engineer or agent. Any implementation that the checker can prove against the guarantees is accepted, and two accepted implementations never need to be compared with each other.
 
+The freedom extends to technology. Claims are written in SQL, but the implementation can be SQL, dbt, PySpark or anything else that produces the tables. See [claims-and-implementations.md](claims-and-implementations.md). The examples below use SQL implementations because that is what the first version can prove.
+
 ## Strictness buys the freedom
 
 The freedom comes from the spec being brutally specific. The two are one trade:

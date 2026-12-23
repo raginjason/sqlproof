@@ -1,10 +1,12 @@
 # sqlproof
 
-Static checker that proves what your SQL does to data as it flows from source to output, and lists the assumptions each proof depends on.
+Static checker that proves what your pipeline does to data as it flows from source to output, and lists the assumptions each proof depends on.
 
 A data contract describes what data looks like **at rest**. sqlproof specifies and proves what happens to it **in flow**: what each transformation must preserve, combine, derive and exclude on the way from one contract to the next. How that flow is expressed in SQL is up to the engineer or agent.
 
-It is **not a SQL generator**. You or your agents write the SQL. sqlproof anchors what that SQL has to be, by stating the requirements concretely and proving the SQL meets them.
+It is **not a code generator**. You or your agents write the pipeline. sqlproof anchors what that pipeline has to do, by stating the requirements concretely and proving the implementation meets them.
+
+**Claims are written in SQL. The implementation does not have to be.** SQL expressions are the language of the spec. The pipeline itself may be SQL, dbt, PySpark or something else. The first version reads SQL implementations for proofs. Any implementation can be validated by running it and checking what lands. See [docs/claims-and-implementations.md](docs/claims-and-implementations.md).
 
 > **Status: design stage.** There is no code yet. This repository currently holds the concepts, a proposed architecture and a roadmap. Everything here is open to change.
 
@@ -127,7 +129,7 @@ See [docs/beyond-constraints.md](docs/beyond-constraints.md) for each of these w
 
 | It is not | Because |
 | --- | --- |
-| A SQL or code generator | It never writes SQL. It judges SQL that someone else wrote. |
+| A code generator | It never writes pipeline code. It judges what someone else wrote. The only SQL it produces is check queries that test claims against output tables. |
 | A data contract standard | It builds on contracts such as ODCS for data at rest, and adds the flow between them. |
 | A data testing framework | Its proofs read no data. Tests check the rows that exist. Proofs cover every dataset that meets the assumptions. Examples are a supplement for breadth, not the core. |
 | A transformation framework or orchestrator | It does not run, schedule or materialize anything. |
@@ -151,6 +153,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | [docs/iteration-cycle.md](docs/iteration-cycle.md) | The day-to-day loops of a project that uses this, for brownfield rewrites and greenfield features. |
 | [docs/partial-by-design.md](docs/partial-by-design.md) | Why the spec is incomplete on purpose, and how proofs, a lineage lock and examples share the work. |
 | [docs/anomaly-to-spec.md](docs/anomaly-to-spec.md) | Walkthrough: turning a known data anomaly into a rule with a named exception. |
+| [docs/claims-and-implementations.md](docs/claims-and-implementations.md) | SQL is the claim language, not a requirement on the pipeline. What each rung needs from the implementation. |
 | [docs/implementation-freedom.md](docs/implementation-freedom.md) | The primary goal: free iteration on SQL without breaking guarantees. |
 | [docs/beyond-constraints.md](docs/beyond-constraints.md) | What this proves that table constraints cannot. |
 | [docs/spec-format.md](docs/spec-format.md) | Sketches of what the spec could look like. |

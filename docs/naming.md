@@ -2,6 +2,10 @@
 
 `sqlproof` is a working name, chosen to get the repository started. It is good enough for private use and installs from a Git URL. It cannot be published to PyPI, because that name belongs to an unrelated project.
 
+## What "SQL" means in the name
+
+SQL is the language the claims are written in. It is not a requirement on the pipeline, which may be SQL, dbt, PySpark or something else. A final name that does not suggest "SQL pipelines only" would be an improvement. See [claims-and-implementations.md](claims-and-implementations.md).
+
 ## The collision
 
 [`sqlproof` on PyPI](https://pypi.org/project/sqlproof/) is a property-based testing library for PostgreSQL. It is active and sits close enough to this idea to confuse people. If both packages are installed in one environment, they would also clash on the import name.
@@ -9,6 +13,7 @@
 ## What a final name needs
 
 - A proof or evidence flavor.
+- No implication that the pipeline must be written in SQL.
 - It works in a sentence an engineer would say: "did it pass X?", "X rejected the PR."
 - Searchable, so not a plain adjective.
 - No legal or compliance connotation.
