@@ -87,6 +87,12 @@ Each run tests the assumption list against real data.
 
 The outer loop is how the spec stays honest. Nothing discovered in production is fixed with a patch alone. It also becomes a line in the spec.
 
+## Moving up and down the ladder
+
+The three loops describe who owns each kind of change. A second view of the same activity is how much data it runs on: proofs with no data, then single cases, all cases assembled, filtered production data and full production volume. A user climbs when a rung is green and comes back down when a rung finds something. Every finding on a high rung is reduced to a case or a rule on a low one before climbing again.
+
+See [validation-ladder.md](validation-ladder.md).
+
 ## How a spec matures
 
 What is not specified passes through. The checker accepts any behavior the spec is silent about, so a spec starts thin and grows by objection. The more a pipeline is exercised, the more of it gets specified.

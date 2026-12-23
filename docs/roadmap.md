@@ -61,6 +61,7 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 | Reconciliation | Settling windows and open items for laws between systems. |
 | Case format and runner | Cases with identities, links, triage and state. Replay each case, and report orphan cases, ungrounded rules and unwitnessed exceptions. |
 | Synthetic cases | Constructed counterparts to observed cases, keyed from a reserved range, optionally modeled on an observed case. |
+| Filtered production runs | Select production rows using the cases' predicates and run the pipeline on that subset, as the rung between assembled cases and full volume. |
 | End-to-end assembly | Union observed cases, synthetic cases and generated background into one dataset, run the whole pipeline and validate, including a no-interference check. |
 | Generator-readable spec | Tighten the format so a test data generator can read contracts, assumptions, exceptions and laws. |
 | Trust ledger | Generated report of everything relied on but not proved. |

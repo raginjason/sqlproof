@@ -333,6 +333,8 @@ The last check is worth singling out. If a case passes alone and fails in combin
 - **A check on the run-time layer.** It shows that the right alarms fire for the right rows.
 - **A shared environment.** Development gets a dataset in which every known edge case is present and labeled. Because it contains real rows, it needs the same access controls as the observed cases. A build from synthetic cases only is the version that can be shared widely.
 
+Assembly is one rung of a larger ladder. Above it are filtered production data and full production volume. See [validation-ladder.md](validation-ladder.md).
+
 ### Limits
 
 - **It is still a test.** It covers the cases that were collected, plus background. Proofs are what cover all data.

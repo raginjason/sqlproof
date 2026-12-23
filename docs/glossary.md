@@ -110,6 +110,12 @@ The project's vocabulary in one place. Each term has one meaning, and the docs u
 
 | Term | Definition |
 | --- | --- |
+| Validation ladder | The sequence of data substrates a pipeline is validated on, from proofs with no data up to full production volume. |
+| Rung | One step of the validation ladder. Numbered 0 to 4. |
+| Data substrate | The data a validation run stands on. The only thing that differs between rungs. |
+| Filtered production data | Real production rows selected by the predicates of all observed cases, plus the rows they depend on. Every real instance of every known behavior. |
+| Finding | Something a rung discovers that the rungs below it did not. |
+| Reduce | To shrink a finding to the smallest set of rows that shows it, so it can become a case. |
 | Inner loop | The implementor writing SQL against a fixed spec. Minutes. |
 | Middle loop | The spec owner changing the spec. Days. |
 | Outer loop | Real data testing the assumptions. Every run. |

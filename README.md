@@ -147,6 +147,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | [docs/concepts.md](docs/concepts.md) | The core ideas and vocabulary. Start here. |
 | [docs/glossary.md](docs/glossary.md) | Every term, defined once. |
 | [docs/use-cases.md](docs/use-cases.md) | Fifteen concrete situations, each showing how the spec changes as things are discovered and resolved. |
+| [docs/validation-ladder.md](docs/validation-ladder.md) | Moving up and down between data substrates: proofs, cases, assembled cases, filtered production, full production. |
 | [docs/iteration-cycle.md](docs/iteration-cycle.md) | The day-to-day loops of a project that uses this, for brownfield rewrites and greenfield features. |
 | [docs/partial-by-design.md](docs/partial-by-design.md) | Why the spec is incomplete on purpose, and how proofs, a lineage lock and examples share the work. |
 | [docs/anomaly-to-spec.md](docs/anomaly-to-spec.md) | Walkthrough: turning a known data anomaly into a rule with a named exception. |

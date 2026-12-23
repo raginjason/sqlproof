@@ -619,6 +619,10 @@ After someone asks why, and the answer is written down while the person who know
 +cases: [C-0077, C-0078]
 ```
 
+## How these fit together
+
+Several of these use cases are steps on one path. A team starts from real data, turns novel records into cases, builds the pipeline and gets it green on proofs and cases. It then runs on filtered production data, then on full volume, coming back down each time something is found. [validation-ladder.md](validation-ladder.md) describes that movement.
+
 ## Where it does not help
 
 - **One-off analysis.** A query run once does not justify a spec.
