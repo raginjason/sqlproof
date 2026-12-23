@@ -1,137 +1,330 @@
 # Workflow
 
-How a spec gets written, how it is validated, and how it becomes the authority. This document describes the process around the checker. Most of it is practice, not tooling. For the day-to-day loops once a spec exists, see [iteration-cycle.md](iteration-cycle.md).
+How a project uses sqlproof: who does what, the loops, the merge gate, the validation ladder, and worked examples for a rewrite, a new feature, a known anomaly and an upstream change.
+
+> Nothing is implemented. These describe intended behavior. Examples show the full design, and [roadmap.md](roadmap.md) says which milestone each part needs.
 
 ## Roles
 
 | Role | Does | Does not |
 | --- | --- | --- |
-| Spec owner (product or domain engineer) | Writes and approves rules, exceptions and laws. | Need to read solver output or the IR. |
-| Implementor (engineer or agent) | Writes SQL in any shape. | Edit the spec or the checker. |
+| Spec owner | Writes and approves claims, exceptions and cases. Accepts Unknown verdicts. | Read solver output. |
+| Implementor (engineer or agent) | Writes the implementation in any shape. | Edit the spec, the lineage lock, cases or the checker. |
 | Checker | Returns verdicts and the assumption list. | Make judgment calls. |
-| Run-time layer | Tests assumptions against real data. | Re-test what was proved. |
+| Platform | Runs pipelines and check queries. | Re-test what was proved. |
 
-Agents can draft spec changes. A person approves them, because the spec is what everything else is judged against.
+Agents can draft spec changes. A person approves them.
 
-## Writing a spec from edge cases
+## Three loops
 
-This is the path for reworking an existing system where edge cases and their expected outputs have already been collected.
+| Loop | Speed | Owner | Changes |
+| --- | --- | --- | --- |
+| Inner: implementation | Minutes | Implementor | The implementation, against a fixed spec |
+| Middle: specification | Days | Spec owner | The spec, the lineage lock, cases |
+| Outer: reality | Every run | Platform and whoever is on call | Nothing directly. It produces findings. |
 
-1. **Collect** the cases with their expected outputs.
-2. **Generalize** each case into a rule.
-3. **Validate** the rule set.
-4. **Design** against it, rejecting any candidate design that cannot satisfy a rule.
+**Inner.** Write, run the checker, read the verdicts, repeat. Disproven means fix the implementation. Unknown means rewrite in a form the checker follows, or take the question to the spec owner. This loop is safe to hand to an agent because the agent cannot edit what it is judged against.
 
-Each case is triaged into one of three roles:
+```text
+PR #412  fact_order_line
+  grain (order_id, line_number)    DISPROVEN
+    counterexample:
+      products:    {product_id: 5, valid_from: 2026-01-01}, {product_id: 5, valid_from: 2026-06-01}
+      order_lines: {order_id: 1, line_number: 1, product_id: 5}
+    output has two rows for (1, 1)
+    reason: products is keyed on (product_id, valid_from); the join uses product_id alone
+```
 
-| Role | Example |
+**Middle.** Questions from the inner loop and findings from the outer loop land here. "Is this key unique?" "Should void lines count?" Each answer is a reviewed spec change.
+
+**Outer.** Each run tests the assumption list against real data. A failed assumption voids the guarantees that used it, and the rule's declared policy applies. A violation that is understood and bounded becomes an exception. One that shows an assumption was wrong weakens the assumption, and the proofs that used it go back to the inner loop.
+
+## The merge gate
+
+A change may merge when all three hold:
+
+1. No claim is Disproven.
+2. Every Unknown has been accepted by the spec owner and is on the trust ledger.
+3. Rungs 1 and 2 of the validation ladder are green.
+
+This is the only definition of the gate. An implementation the checker cannot read has every claim Unknown (unsupported). It can still merge under point 2, with its claims recorded as tested.
+
+## Spec changes
+
+Every spec change is a reviewed diff. The checker lists which proofs stop holding, and that list is the work order.
+
+| Change | On an input (assumption) | On an output (guarantee) |
+| --- | --- | --- |
+| Add a rule | Existing proofs still hold. | Existing implementations may fail. |
+| Remove a rule, or add an exception | Existing implementations may fail. | Existing proofs still hold. Consumers may break. |
+
+## The validation ladder
+
+A pipeline is validated on five rungs. Rung 0 reads the implementation and uses no data. Rungs 1 to 4 run the same implementation against the same claims on different data.
+
+| Rung | Data | Finds | Cannot find |
+| --- | --- | --- | --- |
+| 0. Proofs | None | Errors that hold for any data: fan-out, dropped rows, wrong derivations | Anything the spec does not state. Whether assumptions are true. |
+| 1. Cases | Each case alone | Wrong values in known situations, including plain columns | Situations nobody recorded |
+| 2. Assembled cases | Every case together, with background rows | Cases interfering. Totals that do not reconcile. | Variety beyond each example |
+| 3. Filtered production | A targeted subset of production | A known behavior with more variety than its case. A scope that is wrong. Assumptions false on real rows. | Behaviors with no predicate |
+| 4. Full production | Everything | Unknown behaviors. Rare assumption failures. Volume effects. | |
+
+**Filtered production** is built from the predicates of observed cases: every row matched by an exception's scope or a boundary case's predicate, a capped sample for each normal case's predicate, and the rows those depend on. Historical cases have no live rows, so rungs 1 and 2 are all that cover them. Comparing with an old system on this subset needs the old system run on the same subset, since totals will not match otherwise.
+
+**Going up.** When a rung is green, run the next.
+
+**Coming down.** When a rung finds something, do not fix it there:
+
+1. Shrink it to the smallest rows that show it.
+2. Record that as a case, or correct an existing case.
+3. Classify it.
+4. Fix it on the lowest rung that can express it.
+5. Go green from rung 0 upward.
+
+A finding on a high rung must leave something on a low one, or only the slow run can catch it again.
+
+| Cause of a finding | What changes |
 | --- | --- |
-| Lifted into a property | "An order can be amended" becomes "the key is order id plus version." |
-| Kept as a golden test | A specific input and output for logic the property system cannot express. |
-| Turned into a run-time policy | Bad source data defines an assumption and what happens on violation. |
+| Implementation wrong, nothing specified caught it | A new case, a claim if one generalizes, then the implementation |
+| A case was too narrow, or wrong | The case, and the claims it supports |
+| An exception's scope was wrong | The scope, or a second exception |
+| An assumption was false | The assumption. Proofs that used it break. |
+| A new behavior | A new case, then triage |
+| The old system was wrong (in a rewrite) | A recorded intentional change |
+| The checker was wrong | A bug in the tool. Fix the rule and add a test that attacks it. |
 
-Every case should trace to a rule, a test or a policy. A case that maps to nothing is a hole in the spec. [cases.md](cases.md) describes how to record that trace.
+Starting at rung 4 is slow, hard to read and leaves nothing behind. Stopping at rung 0 misses whatever the spec does not state and whichever assumptions are false.
 
-### Validating the rules
+## Brownfield: rewriting an existing system
 
-Generalizing from one example is the risky step, because one example fits many rules.
+The old system is the only full record of what correct has meant.
 
-- **Falsify against history.** Run each rule over all available data. A counterexample means the rule is too broad or there is an edge case nobody collected.
-- **Check for contradictions.** Ask the solver whether all rules can hold at once. Two that conflict mean two parts of the old system disagreed, which is a decision to make.
-- **Replay the cases.** The rule set must reproduce the expected output of every case it came from.
-- **Watch the ratio.** A rule that explains one case is probably the case restated. One that explains ten is a real generalization.
+```text
+  harvest  ->  draft spec  ->  implement  ->  check  ->  compare with old
+     ^                                                         |
+     +---------------  classify each difference  <-------------+
+```
 
-When counterexamples to a stated truth cluster in a time window or a source, there is probably an exception with a story behind it. When they are scattered, the stated truth is wrong. [anomaly-to-spec.md](anomaly-to-spec.md) covers what to do next, step by step.
-
-### Rules drive design
-
-Most edge cases are facts about what source data can do. They become assumptions, and they force design choices:
-
-- "An order can be reversed" forces the grain to include a version, or an accumulating fact.
-- "A customer's region can change mid-order" forces an as-of dimension lookup.
-- "Events arrive up to three days late" forces a restatement policy.
-
-### Defining normal
-
-Edge cases describe unusual paths. The normal path needs rules too.
-
-- **Normal behavior** is provable. It comes from patterns, measure definitions, laws and report requirements. Candidates can be mined by profiling history for keys, dependencies, ranges and cardinalities.
-- **Normal shape** is not provable: volumes, null rates, distributions. It belongs in run-time monitors.
-
-Mined rules must be sorted into required and incidental. Promoting an incidental regularity to a required rule makes the spec reject legitimate data later.
-
-## Reverse engineering a mart
-
-This is the path when sources and reports exist but no mart does.
-
-Sources and reports are the fixed endpoints. A mart design is a set of intermediate contracts chosen so that two things can be proved:
-
-- **Sources to mart:** each mart table satisfies its pattern.
-- **Mart to report:** every report is derivable from the mart alone.
-
-Steps:
-
-1. Lower each report's SQL to the IR.
-2. Extract what each report requires: grain, measures and how they aggregate, attributes, join paths, and whether dimensions are read as of the event or as of now.
-3. Cluster across reports. Measures from the same source at the same grain form a candidate fact. Shared attributes form a candidate conformed dimension.
-4. Find the atomic grain from which every report on that process can be rolled up.
-5. Check derivability for each report.
-
-Step 3 surfaces conflicts. If two reports compute the same named measure differently, the solver either proves the definitions equal or returns the row where they differ.
-
-Proofs show a mart is sufficient and sound. They do not show it is a good design. Two cheap checks narrow the field:
-
-- No measure is defined twice.
-- Every mart column is used by a report or flagged as speculative.
-
-## Migrating with an oracle
-
-While the old system still runs, it is an oracle: run old and new on the same data and compare. Every difference lands in one of three piles.
+1. **Harvest.** Collect cases with expected outputs, existing reports, old code and stated truths. Import the cases as `unclassified`.
+2. **Draft.** Write endpoint contracts. Lift cases into claims. Record stated truths together with their exceptions.
+3. **Falsify.** Run each rule over history. Counterexamples that cluster in a window or a source point to an exception. Scattered ones mean the rule is wrong. Check that the rules do not contradict each other.
+4. **Implement and check.** The new implementation need not resemble the old one.
+5. **Compare.** Run old and new on the same data.
+6. **Classify each difference** into one of three piles.
+7. **Cut over.** Freeze reference inputs and outputs, and capture reconciliation totals and distribution profiles. The assembled cases become the standing reference.
 
 | Pile | Result |
 | --- | --- |
-| The old system was wrong | An intentional change, recorded. |
-| The data did something unexpected | A new assumption or a named exception. |
-| The new SQL is wrong | If every proof passed, the spec was missing a rule. Add it. |
+| The old system was wrong | An intentional change, recorded |
+| The data did something unexpected | A new assumption or an exception |
+| The new implementation is wrong, and every proof passed | The spec had a hole. Add the claim, then fix the implementation. |
 
-The oracle has limits that the spec does not:
+The spec grows with each round:
 
-- It inherits the old system's bugs.
-- It covers only data that has been seen.
-- It gives a pass or fail without a reason.
-- It disappears when the old system is decommissioned.
+```diff
+ fact_order_line:
+   from: order_lines
+-  grain: [order_id]
++  grain: [order_id, line_number]         # case C-0031: orders have many lines
+   values:
+-    net_amount: gross_amount - discount_amount
++    net_amount: gross_amount - discount_amount - refund_amount   # case C-0044
+```
 
-Diff classification is a migration activity and stays outside the core tool. The core provides the places the answers land: exceptions, assumptions and a provenance field on every rule.
+Before cutover the old system is the reference and the spec is a hypothesis about it. After cutover the spec is the reference.
 
-### Before decommissioning
+**When there is no mart yet.** Sources and reports are the fixed endpoints, and a mart design is a set of intermediate contracts. Extract what each report needs (grain, quantities, attributes, whether dimensions are read as of the event), cluster those into candidate facts and dimensions, and check two things: each mart table satisfies its pattern, and every report is derivable from the mart. Proofs show a mart is sufficient. They do not show it is a good design.
 
-Capture what only the old system can provide:
+## Greenfield: a new report from a thin spec
 
-- Frozen input and output pairs for representative periods.
-- Reconciliation totals by day and by key dimensions.
-- Distribution profiles for the run-time monitors.
+There is no old system. The only reference is people's judgment.
 
-## Starting from nothing
+```text
+  state the outcome  ->  thin spec  ->  implement  ->  check  ->  show the result
+         ^                                                             |
+         +----------------  each objection becomes a claim  <----------+
+```
 
-The same loop works without an oracle.
+Day one:
 
-1. Start with a rough description of a report.
-2. An implementor writes SQL.
-3. The checker reports what it cannot prove. "Nothing says customer id is unique, so this total cannot be guaranteed" is a requirements question, aimed at the right person.
-4. Someone looks at the output and objects. Each objection becomes a rule.
+```yaml
+fact_order_line:
+  from: order_lines
+  grain: [order_id, line_number]
+  laws:
+    - conserves: sum(gross_amount)
+      by: [order_date]
+```
 
-The spec grows one objection at a time. The limitation is that nothing checks the spec except people's judgment.
+The `order_lines` contract already declares `customer_id` as a non-null foreign key to `customers`. An implementor joins `customers` and filters on `status <> 'void'`. The checker returns:
+
+```text
+grain       UNKNOWN (missing assumption)
+  would be proven if: customers.customer_id is unique
+  example of the problem: two customers with customer_id 7
+conserves   DISPROVEN
+  counterexample: order_lines {status: 'void', gross_amount: 10.00}
+  reason: the row is filtered out, and the spec states no exclusion
+```
+
+The first is a question for whoever knows the data. The second is a question for product: should void lines count? The answers are spec changes:
+
+```diff
+ customers:
++  primary_key: [customer_id]
+
+ order_lines:
+   columns:
++    status: {nullable: false}
+
+ fact_order_line:
+   laws:
+     - conserves: sum(gross_amount)
+       by: [order_date]
++      excluding: status = 'void'
+```
+
+Now both claims are Proven. The assumption list holds the three facts the join relied on: `order_lines.customer_id` is never null, every value exists in `customers`, and `customers.customer_id` is unique. Later, someone asks why a customer who moved appears under the new region for old orders:
+
+```diff
+ fact_order_line:
++  dimensions:
++    customer: {as_of: ordered_at}
+```
+
+Two cautions. Nothing fills the spec in for you, so expect it to be thin at launch and to keep growing. And do not promote a pattern in the data to a required rule unless someone confirms the business requires it.
+
+Adding a feature to a specified pipeline is the same loop, starting from a spec diff.
+
+## Worked example: a known anomaly
+
+People say every customer has a segment. Some do not, because of an old outage.
+
+**1. Write the rule as intended.**
+
+```yaml
+rules:
+  - id: customer-has-segment
+    description: every customer has a row in customer_segments
+    on: customers
+    exists: customer_segments on customer_id
+    status: required
+```
+
+**2. Falsify it and profile the violations.** 4,812 of 2,310,455 customers violate it, all created in March and April 2024, all from the web source. Clustered and stopped: an incident.
+
+**3. Get the story and choose a scope.** Use a predicate on immutable columns, or a frozen key list. Take the tightest scope that explains every violation.
+
+**4. Write the exception.**
+
+```diff
+     status: required
++    exceptions:
++      - id: segments-gap-2024
++        scope:
++          where: created_at >= '2024-03-04' and created_at < '2024-04-19' and source = 'web'
++        reason: upstream segmentation job failed and was not backfilled
++        resolution: undecided
++        baseline: {captured: 2026-11-03, keys: baselines/segments-gap-2024.keys, count: 4812}
++        on_match: assign unknown segment
+```
+
+**5. Check that it is closed.**
+
+```text
+rule: customer-has-segment
+  rows matched by scope:                 61,304
+  violations inside segments-gap-2024:    4,812
+  violations outside any exception:           0
+```
+
+Violations outside the scope mean the scope is wrong or there is a second anomaly. A scope matching far more rows than it has violations is wider than it needs to be.
+
+**6. Declare handling where it happens.** The intermediate layer has no gap: every customer has a segment row, and synthetic rows are allowed only for this exception, tagged with it, one per missing customer.
+
+**7. Let the checker push on the implementation.** The source contract now says a segment row may be missing, so an inner join is Disproven:
+
+```text
+fact_order_line
+  conserves row_count    DISPROVEN
+    counterexample: a customer in scope with no row in customer_segments
+    reason: the inner join drops that customer's order lines
+```
+
+After handling is added, the claims are Proven. Any later rewrite that forgets the handling fails the same way.
+
+**8. Run-time checks that follow.**
+
+| Check | On failure |
+| --- | --- |
+| No violations outside the scope | The rule's policy applies. |
+| Violating keys inside the scope are a subset of the baseline keys | The rule's policy applies. The gap grew. |
+
+The count is displayed but not relied on: ten repairs and ten new breaks leave it unchanged.
+
+**9. Both endings.**
+
+```diff
+-        resolution: undecided
++        resolution: will_fix
+```
+
+| What happens | What to do |
+| --- | --- |
+| Never repaired | Nothing. The exception is permanent. |
+| Partly backfilled | Replace the baseline keys with the remaining ones, so repaired customers are protected. |
+| Fully backfilled, history still replayed | Set `resolved_at` and `valid_for: source data as of before resolved_at`. Cases inside it are unchanged. |
+| Fully backfilled, nothing replayed | Set `retired_at`. The rule is universal again. Observed cases inside it become historical, and synthetic ones get inverted expectations. |
+| The gap appears elsewhere | A violation outside the scope. Start again at step 2. |
+
+The same procedure covers duplicates in a window (handled by a declared tie-break), wrong values in a window (a correction table), and two systems disagreeing for a period (a declared winner). Something still happening, or spread thinly everywhere, is a defect or a wrong rule.
+
+## Worked example: an upstream change
+
+A source team announces that `customer_id` on order lines will become nullable.
+
+```diff
+ order_lines:
+   columns:
+-    customer_id: {nullable: false}
++    customer_id: {nullable: true}
+```
+
+```text
+fact_order_line   conserves row_count    was PROVEN, now DISPROVEN
+  counterexample: order_lines {order_id: 1, line_number: 1, customer_id: NULL}
+  reason: the inner join to customers drops the row
+17 other claims unaffected
+```
+
+The owner decides what a line with no customer means:
+
+```diff
+   dimensions:
+-    customer: {as_of: ordered_at}
++    customer: {as_of: ordered_at, when_missing: unknown_member}
+```
+
+The implementor changes the join, and the claim is Proven again. The affected guarantees were known before anything shipped.
+
+## Other uses
+
+- **Refactoring.** If every claim is still Proven, the rewrite is acceptable. Nothing in the spec changes.
+- **Choosing run-time checks.** The assumption list is the set of checks, each with the guarantees that depend on it.
+- **Two reports that disagree.** The value checker proves two definitions equal or returns the row where they differ.
+- **Reconciling two systems.** A law states the legal orderings, the settling window and which system wins.
+- **Test data.** Cases and generated background rows assemble into an end-to-end dataset.
+- **Keeping knowledge.** Provenance on each claim records why it exists.
+
+It does not help with one-off analysis, logic that is all procedure, fuzzy matching, performance, or whether the spec itself is right.
 
 ## The spec as the authority
 
-During reverse engineering, the reports and the old system are the authority and the spec is a hypothesis. After cutover, that flips.
+After cutover, or from the start in greenfield work, the spec is what "correct" means. That holds only if:
 
-What makes the spec binding:
-
-- **A merge gate.** No SQL ships unless its proofs pass.
-- **Spec-first change.** Every change starts as a spec diff. The checker lists which proofs break, and that list is the work order.
-- **Computed compatibility.** A spec change is non-breaking if every downstream proof still holds.
-- **No bypassing the mart.** A new report must derive from the mart. If it cannot, that is a mart change request.
-- **A visible trust ledger.** See [concepts.md](concepts.md#11-the-trust-ledger).
-
-Decide early who can change the spec and how. Once it is the authority, a spec edit matters more than any SQL change.
+- The merge gate is enforced.
+- Changes start as spec diffs.
+- New reports derive from the mart. If one cannot, that is a mart change request.
+- The trust ledger is visible.
+- It is settled who may change the spec and how.

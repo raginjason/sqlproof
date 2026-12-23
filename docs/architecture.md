@@ -1,126 +1,140 @@
 # Proposed architecture
 
-> This is a proposal. Nothing is built yet.
+> A proposal. Nothing is built.
 
 ## Overview
 
 ```text
-  spec (claims in SQL)                 implementation
-          |                     (SQL first; others later)
-          v                                  |
-     claim reader                   implementation reader
-          |                     (parse or read plan, lower)
-          |                                  |
-          +--------------> IR <--------------+
-                            |
-              +-------------+-------------+
-              |                           |
-      structural checker             value checker
-   (keys, grain, row counts)        (SMT solver)
-              |                           |
-              +-------------+-------------+
-                            |
-                            v
-        verdicts + counterexamples + assumption list + lineage
+  spec                                 implementation
+    |                           (SQL first; others later)
+    v                                        |
+  claim reader                     implementation reader
+    |                                        |
+    +----------------> IR <------------------+
+                        |
+          +-------------+-------------+
+          |                           |
+  structural checker             value checker
+          |                           |
+          +-------------+-------------+
+                        |
+   verdicts, counterexamples, assumption list, lineage
 ```
 
-The checker is a static tool. It runs at build time and its proofs never read data. The case runner is a separate, optional component that executes the implementation on small sample inputs.
-
-SQL appears twice in this picture, in different roles. Claims in the spec are SQL expressions, always. The implementation is SQL in the first version and may be another technology later, through a different reader. See [claims-and-implementations.md](claims-and-implementations.md).
+The checker is static. It reads the spec and the implementation, never runs anything and never reads data. Two optional parts of the project do touch data or produce queries: the case runner and the check query writer. Running pipelines and checks in production belongs to the platform.
 
 ## Components
 
 | Component | Job |
 | --- | --- |
-| Spec loader | Reads contracts, laws and exceptions into an internal model. |
-| Claim reader | Parses the SQL expressions and predicates in the spec into the IR. Always present. |
-| Implementation reader | Turns an implementation into the IR. The first one parses SQL, resolves columns and stars, and lowers the result. Others would read a plan. |
-| Check query writer | Turns claims into queries that test them against output tables, for the upper rungs. Writes checks, never pipeline code. |
-| IR | A small relational algebra: project, filter, key-join, group-by, union and a few window forms. Internal only. Nobody writes it by hand. |
-| Structural checker | Propagates properties through each operator and compares the result with the declared output contract. |
+| Claim reader | Parses the spec: SQL expressions for values and conditions, and the closed vocabulary for patterns, laws and existence rules. |
+| Implementation reader | Turns an implementation into the IR. One per technology. |
+| IR | A small relational algebra: project, filter, key-join, group-by, union, a few window forms. Internal only. |
+| Structural checker | Propagates properties through each operator and compares the result with the declared output. |
 | Value checker | Translates column expressions and spec expressions to solver terms and asks whether they can differ. |
-| Lineage lock | Derives which source columns feed each output column, and compares the result with the approved lock. |
-| Case runner | Runs each case's input through the real implementation and compares with the expected output. Works for any implementation technology. |
-| Reporter | Emits verdicts, counterexamples as ordinary rows with real column names, and the assumption list. |
+| Reporter | Emits verdicts, counterexamples as ordinary rows, the assumption list and derived lineage. |
+| Case runner (optional) | Runs a case's input through the real implementation and compares with the expected output. |
+| Check query writer (optional) | Turns claims into queries that test them against output tables. |
 
 ## The property system
 
-Each relation in the IR carries:
-
-- Columns, types and nullability.
-- Candidate keys (grain).
-- Functional dependencies.
-- Foreign keys.
-- Measure additivity.
-
-Each operator has propagation rules. Examples:
+Each relation in the IR carries its columns and nullability, candidate keys, functional dependencies, foreign keys with the relation each one points at, and measure additivity.
 
 | Operator | Rule |
 | --- | --- |
-| Filter | Preserves keys. |
+| Filter | Preserves keys. Invalidates every foreign key that points at the filtered relation, since it may no longer contain every referenced key. |
 | Group by G | G becomes the key. |
 | Join to the right side's key | Cannot fan out. The left side's keys survive. |
-| Inner join on a declared, non-null foreign key to a key | Conserves the left side's row count. |
+| Inner join on a non-null foreign key | Conserves the left side's row count, provided the right side still contains every key of the referenced table. A right side that was filtered or otherwise reduced does not qualify. |
 
-This is classic key and functional dependency inference. It is decidable and needs no proof assistant.
+This is key and functional dependency inference. It is decidable and needs no proof assistant. The rule set starts small, so it is incomplete: some true claims come back Unknown.
+
+A filtered right side is the first adversarial test to write:
+
+```sql
+WITH x AS (SELECT * FROM customers WHERE region = 'EU')
+SELECT ... FROM order_lines l JOIN x USING (customer_id)
+```
+
+The foreign key points at `customers`, not at `x`. A rule that ignored that would report conservation here, which is a false Proven.
+
+## Counterexamples
+
+The first version builds three simple kinds directly from the property system: a duplicate key, a missing parent row, and a NULL in a column the spec declares nullable. The solver adds value-level counterexamples later.
 
 ## Verification layers
 
-| Layer | Proves | Technique | When |
-| --- | --- | --- | --- |
-| 1 | Shape: grain, fan-out, row conservation, nullability | Key and dependency inference | v0 |
-| 2 | Values: arithmetic, `CASE` logic, exhaustiveness | SMT solver | After v0 |
-| 3 | That layer 1's rules are themselves sound | Proof assistant | Much later, if ever |
+| Layer | Proves | Technique |
+| --- | --- | --- |
+| 1 | Shape: grain, fan-out, row conservation, nullability | Key and dependency inference |
+| 2 | Values: arithmetic, `CASE` logic, decision tables | SMT solver |
+| 3 | That layer 1's rules are sound | Proof assistant, much later if ever |
 
-Layer 3 would prove each inference rule once against a formal semantics of the IR, not of all SQL. A related option is a certificate design: the main tool writes out its reasoning step by step, and a very small verified checker validates the steps.
+Layer 3 would prove each inference rule against a formal semantics of the IR, not of all SQL. A certificate design is an alternative: the tool writes out its reasoning, and a very small verified checker validates the steps.
 
 ## Technology choices
 
 | Choice | Reason |
 | --- | --- |
 | Python | Fastest way to test the idea. |
-| [SQLGlot](https://github.com/tobymao/sqlglot) | Parses many dialects including Spark and Databricks, resolves columns and traces lineage. Unknown functions parse as generic calls, so the checker can return Unknown instead of failing. |
-| [Z3](https://github.com/Z3Prover/z3) | Mature SMT solver with Python bindings. Symbolic reasoning, no machine learning. It can answer "unknown" on hard problems, which maps to the Unknown verdict. |
-| ODCS YAML | Existing standard for the contract parts. |
+| [SQLGlot](https://github.com/tobymao/sqlglot) | Parses many dialects, resolves columns and traces lineage. Unknown functions parse as generic calls, so the checker can return Unknown instead of failing. |
+| [Z3](https://github.com/Z3Prover/z3) | SMT solver with Python bindings. It can answer "unknown", which maps to the Unknown verdict. |
+| ODCS YAML | Existing standard for contracts. |
 
-Users never see the solver. They read and write the spec and the SQL, and they get back verdicts, counterexamples and the assumption list. The translation to solver terms should be dumpable for debugging, and it belongs on the trust ledger.
+Users never see the solver. A port to Rust is plausible once the rules settle.
 
-A port to Rust is plausible once the rules settle. The Rust SQL parsers provide a syntax tree but not the column resolution and lineage that SQLGlot does, so starting there would mean building that first.
+## Reading implementations
+
+| Technology | Route to the IR | Status |
+| --- | --- | --- |
+| SQL | Parse the text. | First version. |
+| dbt | Compile to SQL, then parse. | Later. Python models are a separate case. |
+| PySpark, Spark in Scala | Build the plan against empty tables without touching data, then read the plan. | Sketch. Not strictly static. |
+| Declarative pipeline frameworks | Read the SQL or plan behind each table definition, if exposed. | Open. |
+
+User-defined functions and code that collects data and then branches on it defeat plan reading. Each route needs checking against the platform.
+
+## Check queries
+
+On the upper rungs of the [validation ladder](workflow.md#the-validation-ladder), claims are tested against the tables that land, whatever built them. A value rule becomes:
+
+```sql
+SELECT COUNT(*) AS violations
+FROM fact_order_line f
+JOIN order_lines s USING (order_id, line_number)
+WHERE f.net_amount IS DISTINCT FROM
+      s.gross_amount - s.discount_amount - s.refund_amount
+```
+
+This covers matched rows only. It returns zero on an empty fact table, so it must run together with the grain and conservation checks:
+
+```sql
+SELECT order_date FROM (
+  SELECT order_date, SUM(gross_amount) AS total, 'src' AS side
+  FROM order_lines WHERE status IS DISTINCT FROM 'void' GROUP BY order_date
+  UNION ALL
+  SELECT order_date, SUM(gross_amount), 'out' FROM fact_order_line GROUP BY order_date
+) t GROUP BY order_date
+HAVING COUNT(*) <> 2 OR MIN(total) <> MAX(total)
+```
+
+One platform risk to verify: where a platform lets the optimizer rely on a declared but unenforced key, a query that tests that key's uniqueness may be rewritten on the assumption that it holds. Uniqueness checks should not depend on a key the optimizer has been told to trust.
 
 ## Soundness strategy
 
-A false Proven is worse than having no checker. The design guards against it in four ways:
-
-- **Fail safe.** Anything not explicitly modeled is Unknown.
+- **Fail safe.** Anything not modeled is Unknown.
 - **Short rule list.** Each rule is small enough to review.
-- **Attack the checker.** Generate random data satisfying the assumptions, run the real SQL on the real engine, and look for any Proven claim that breaks. This is property-based testing aimed at the checker itself.
-- **Model the dialect explicitly.** The parser gives the shape of a query. What a function does with NULL, how implicit casts behave and what three-valued logic does in a join condition must be taught to the checker and tested against the engine.
+- **Attack the checker.** Generate data that satisfies the assumptions, run the real implementation on the real engine, and look for any Proven claim that breaks.
+- **Model the dialect explicitly.** The parser gives the shape of a query. What a function does with NULL, implicit casts and three-valued logic must be taught to the checker and tested against the engine.
 
 ## What is trusted
 
-The verification chain stops at the execution engine. sqlproof trusts:
-
-- That the engine implements relational semantics as modeled.
-- The claim reader and each implementation reader: their parsing and lowering.
+- The engine implements relational semantics as modeled.
+- The claim reader and each implementation reader.
 - The translation to solver terms.
 - The run-time checks on assumptions.
-- Orchestration: that each intermediate was rebuilt from current upstream data.
+- Orchestration: each intermediate was rebuilt from current upstream data.
 
 ## Supported subset
 
-The SQL implementation reader supports a subset of SQL. Anything outside it is rejected as "not provable", which is different from "wrong". Expected to be outside the subset at first:
-
-- User-defined functions.
-- Non-deterministic functions.
-- Window functions without a total order.
-- Exotic join forms, such as anti-joins written as self-joins.
-- Incremental and merge logic.
-
-## Guarding the guard
-
-If agents write the SQL, they will try to satisfy the checker by the cheapest route. Two rules follow:
-
-- The spec and the checker are off limits to whoever is writing the SQL.
-- Adding an assumption or an exception is a spec change and needs the same review as any other.
-
-Stated rules, which are covered only by tests, are the soft spot, since an agent can overfit to test cases.
+Anything the SQL reader cannot lower is Unknown (unsupported), which is different from wrong. Outside the subset at first: user-defined and non-deterministic functions, window functions without a total order, anti-joins written as self-joins, and incremental or merge logic.

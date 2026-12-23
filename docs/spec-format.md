@@ -1,202 +1,231 @@
-# Spec format sketches
+# Spec format
 
-> These are sketches to make the concepts concrete. No syntax here is final, and none of it is implemented.
+This file is the only definition of spec syntax. Examples in other documents use only the fields listed here.
 
-## Two parts of a spec
+> Nothing is implemented. Every field is marked `proposed` unless a decision has been made. Adding or changing a field needs an issue and a decision first.
 
-- **At rest:** dataset contracts. Use ODCS as is.
-- **In flow:** what a transformation must do between contracts. This is the part sqlproof adds: patterns, measure definitions, laws and exceptions.
+## Decided
 
-## Guiding choices
-
-- **Build on ODCS.** The [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/latest/) already covers schema, primary keys, relationships, library quality rules and SLAs. Use it as is for those.
-- **Invent as little as possible.** The new vocabulary is limited to patterns, laws and exceptions.
-- **Reuse SQL for values.** Value rules are SQL expressions. There is no new expression language.
-- **Keep it small.** The risk is growing the vocabulary until it is a programming language. Rules that do not fit stay as stated rules.
-
-| Need | Where it lives |
+| Decision | Meaning |
 | --- | --- |
-| Schema, types, nullability | ODCS, unchanged |
-| Primary keys, foreign keys | ODCS, unchanged |
-| Simple quality rules (nulls, duplicates, row counts) | ODCS library rules |
-| Pattern, grain, additivity, SCD type | Extension on the dataset contract |
-| Value rules | SQL expressions or decision tables |
-| Exceptions | Attached to the rule they qualify |
-| Laws across datasets | A separate laws file |
-| Irreducible procedures | Stated rules with tests |
-| Collected evidence | Cases, linked to the rules they bear on |
+| Contracts build on ODCS | Schema, keys, relationships and library quality rules use the [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/latest/) as is. The contract fields below are shorthand for it. |
+| Three claim forms | Values and conditions are SQL expressions. Patterns and laws are a closed vocabulary. Row and existence rules use a formal field with a description. |
+| No queries in the spec | SQL in the spec is limited to expressions and predicates. No joins, grouping or subqueries. |
+| No aggregate metric definitions | Totals are stated as conservation laws. Other report measures are covered by cases and stated rules. |
+| Unknown carries a reason | `unsupported` or `missing assumption`. |
 
-Whether dataset-level extensions ride inside ODCS `customProperties` or in a sidecar file is an open question. Cross-dataset laws should not live inside either contract.
+Where flow claims are stored, inside ODCS `customProperties` or in a sidecar file, is undecided. Laws between two systems live in their own file either way.
 
-## Dataset-level extensions
+## Fields
+
+### Contract (data at rest)
+
+| Field | Shape | Status |
+| --- | --- | --- |
+| `primary_key` | list of columns | proposed |
+| `columns.<name>.type` | SQL type | proposed |
+| `columns.<name>.nullable` | boolean. Absent means the spec is silent. | proposed |
+| `columns.<name>.values` | list of allowed values | proposed |
+| `foreign_keys` | list of `{columns, references}` | proposed |
+
+### Flow claims on a dataset
+
+| Field | Shape | Status |
+| --- | --- | --- |
+| `pattern` | one of `transaction_fact`, `scd2`, `dedupe_latest`, `periodic_snapshot` | proposed |
+| `from` | source dataset name. Unqualified column names in `values` and `laws` resolve against it. | proposed. Source binding is an open question. |
+| `grain` | list of columns | proposed |
+| `natural_key`, `track` | for `scd2`: key columns, and columns whose change starts a new version | proposed |
+| `dimensions.<name>.as_of` | column giving the lookup time, or `now` | proposed |
+| `dimensions.<name>.when_missing` | `unknown_member` or `fail` | proposed |
+| `values.<column>` | SQL expression over the source row with the same key | proposed |
+| `measures.<column>.additive` | list of dimensions the measure may be summed across | proposed |
+| `measures.<column>.non_additive` | list of dimensions it may not be summed across | proposed |
+| `measures.<column>.across_time` | `last`, `first` or `none` | proposed |
+| `speculative` | boolean, on a column no consumer uses yet | proposed |
+
+### Laws
+
+Each entry in `laws` is a map with one of these keys.
+
+| Key | Other fields | Status |
+| --- | --- | --- |
+| `conserves` | `sum(<column>)` or `row_count`. With `by` (list of columns) and optional `excluding` (SQL predicate over source rows that are deliberately left out). | proposed |
+| `stable` | `final_after` (interval after which a row is final) and `restated_by` (list of source changes allowed to change a final row) | proposed |
+| `idempotent` | `true`. Meaningful for stateful loads only. | proposed |
+| `derivable_from` | dataset name | proposed |
+
+### Rules
+
+| Field | Shape | Status |
+| --- | --- | --- |
+| `id` | short identifier | proposed |
+| `description` | one sentence. Not parsed. | proposed |
+| `on` | dataset the rule is about | proposed |
+| `check` | SQL predicate that must hold for every row | proposed |
+| `exists` | `<dataset> on <columns>`: every row of `on` has a match | proposed. The syntax for existence rules is an open question. |
+| `status` | `required` or `incidental` | proposed |
+| `on_violation` | `halt`, `quarantine` or `flag`. Run-time policy for a required rule. | proposed |
+| `exceptions` | list of exceptions | proposed |
+
+### Exceptions
+
+| Field | Shape | Status |
+| --- | --- | --- |
+| `id` | short identifier, for example `segments-gap-2024` | proposed |
+| `scope` | `{where: <SQL predicate>}` or `{keys: <reference to a key list>}` | proposed |
+| `reason` | text | proposed |
+| `resolution` | `undecided`, `will_fix`, `wont_fix` or `resolved` | proposed |
+| `resolved_at` | timestamp | proposed |
+| `retired_at` | timestamp. A retired exception is ignored by the checker and kept so links resolve. | proposed |
+| `baseline` | `{captured: <timestamp>, keys: <reference>, count: <number>}`. `keys` is what closure is checked against. `count` is for display. | proposed |
+| `valid_for` | `source data as of before resolved_at`, for an exception kept only for replaying history | proposed |
+| `on_match` | handling, for example `assign unknown segment` | proposed |
+| `synthetic_rows` | `{tagged_with, cardinality, values}` on the dataset where handling inserts rows | proposed |
+
+### Provenance, on any rule, law, exception or value
+
+| Field | Shape | Status |
+| --- | --- | --- |
+| `because` | text | proposed |
+| `decided_by`, `decided_on` | person, date | proposed |
+| `record` | reference to a decision record | proposed |
+| `cases` | list of case ids | proposed |
+
+### Case records
+
+Semantics are in [cases.md](cases.md).
+
+| Field | Shape | Status |
+| --- | --- | --- |
+| `id` | `C-` plus a number | proposed |
+| `kind` | `observed` or `synthetic` | proposed |
+| `title`, `shows`, `expects` | one sentence each | proposed |
+| `triage` | `unclassified`, `lifted`, `example_only` or `policy` | proposed |
+| `state` | `current`, `historical` or `retired` | proposed |
+| `data` | location of the snapshot | proposed |
+| `links` | list of `{<claim kind>: <id>, role: <role>}` with role `supports`, `inside`, `boundary` or `refuted` | proposed |
+| `captured` | date. Observed only. | proposed |
+| `found_by` | `{where: <SQL predicate>, matches_at_capture: <number>}`. Observed only. Stored with the snapshot. | proposed |
+| `about` | `{<dataset>: {<key column>: <value>}}`. Observed only. Stored with the snapshot. | proposed |
+| `source_changed` | `{at, detected, how}` with `how` one of `update`, `backfill`, `correction`, `deletion`, `expiry` | proposed |
+| `retired.reason` | `not_an_anomaly`, `rule_changed`, `duplicate` or `superseded` | proposed |
+| `modeled_on` | case id. Synthetic only. | proposed |
+
+## Examples
+
+### A fact with a dimension
 
 ```yaml
-dim_customer:
-  pattern: scd2
-  source: crm.customers
-  natural_key: customer_id
-  track: [tier, region]
+order_lines:
+  primary_key: [order_id, line_number]
+  columns:
+    customer_id: {nullable: false}
+  foreign_keys:
+    - {columns: [customer_id], references: customers}
 
 fact_order_line:
   pattern: transaction_fact
+  from: order_lines
   grain: [order_id, line_number]
   dimensions:
-    customer: {as_of: ordered_at}
-  measures:
-    net_amount:
-      additive: true
-      expr: gross_amount - discount_amount
+    customer: {as_of: ordered_at, when_missing: unknown_member}
+  values:
+    net_amount: gross_amount - discount_amount - refund_amount
+  laws:
+    - conserves: sum(gross_amount)
+      by: [order_date]
+      excluding: status = 'void'
 ```
 
-## A rule with an exception
+### A rule with an exception
 
 ```yaml
-rule: every customer has a row in customer_segments
-status: required
-exceptions:
-  - id: segments-gap
-    scope: customers.created_at in [<start>, <end>)
-    reason: upstream job failed, never backfilled
-    resolution: undecided
-    resolved_at:                   # set if the gap is ever repaired
-    on_match: assign unknown segment
-```
-
-Fields such as `baseline_count`, `recorded_by` and `evidence` are shown in the full walkthrough in [anomaly-to-spec.md](anomaly-to-spec.md).
-
-If the handling inserts synthetic rows in an intermediate layer, state what is allowed there:
-
-```yaml
-dataset: int_customer_segments
 rules:
-  - every customer has a segment row     # no exception at this layer
-  - synthetic_rows:
-      allowed_for: segments-gap
-      tagged_with: exception_id
-      cardinality: one per missing customer
+  - id: customer-has-segment
+    description: every customer has a row in customer_segments
+    on: customers
+    exists: customer_segments on customer_id
+    status: required
+    on_violation: halt
+    exceptions:
+      - id: segments-gap-2024
+        scope:
+          where: created_at >= '2024-03-04' and created_at < '2024-04-19' and source = 'web'
+        reason: upstream segmentation job failed and was not backfilled
+        resolution: undecided
+        baseline: {captured: 2026-11-03, keys: baselines/segments-gap-2024.keys, count: 4812}
+        on_match: assign unknown segment
 ```
 
-## Decision tables and SQL snippets
-
-A value rule can be written as a table:
+### A decision table
 
 ```yaml
 column: order_status_group
 decide_on: [status, cancelled_at]
 rows:
-  - when: {status: shipped,   cancelled_at: null}     then: fulfilled
-  - when: {status: shipped,   cancelled_at: not null} then: returned
-  - when: {status: pending}                           then: open
+  - {when: {status: shipped, cancelled_at: null}, then: fulfilled}
+  - {when: {status: shipped, cancelled_at: not null}, then: returned}
+  - {when: {status: pending}, then: open}
 default: unknown
 ```
 
-Or as a SQL expression, which reduces to the same thing internally:
+A decision table and a `CASE` expression reduce to the same internal form. The checker can report overlapping branches and which inputs reach the default.
 
-```yaml
-column: order_status_group
-expr: |
-  CASE
-    WHEN status = 'shipped' AND cancelled_at IS NULL THEN 'fulfilled'
-    WHEN status = 'shipped' THEN 'returned'
-    WHEN status = 'pending' THEN 'open'
-    ELSE 'unknown'
-  END
-```
-
-The checker can report overlapping branches and exactly which inputs fall to the default. The [DMN](https://www.omg.org/dmn/) decision table shape is worth borrowing from.
-
-Snippets are limited to expressions and filter conditions. Joins and grouping do not belong in the spec.
-
-## Laws across datasets
+### A law between two systems
 
 ```yaml
 law: order-ledger-reconciliation
 between: [orders, ledger_entries]
 link: orders.order_id = ledger_entries.reference_id
 orderings:
-  - order_closed before ledger_posted     # normal
-  - ledger_posted before order_closed     # also legal
+  - order_closed before ledger_posted
+  - ledger_posted before order_closed
 settles_within: 3 days
 on_disagreement:
   amount: ledger wins
   status: orders wins
 ```
 
-A law of this kind says three things: how records in the two systems link, which orderings are allowed, and which system wins on each attribute when they disagree. `settles_within` is what separates normal lag from an error.
+`between`, `link`, `orderings`, `settles_within` and `on_disagreement` are all proposed.
 
-## Proven and stated parts of one rule
+### Proven and stated parts of one rule
 
 ```yaml
 rule: discount-allocation
-applies_to: fact_order_line
+on: fact_order_line
 status: required
 
 proven:
-  - name: lines sum to the order's discount
-    law: sum(line.discount) by order_id = order.discount
-  - name: nothing negative
-    expr: line.discount >= 0
+  - {name: lines sum to the order's discount, conserves: sum(discount), by: [order_id]}
+  - {name: nothing negative, check: discount >= 0}
   - name: within a cent of pro rata
-    expr: abs(line.discount - order.discount * line.gross / order.gross) < 0.01
-    where: not line.takes_remainder
-  - name: one remainder line per order
-    law: count(line.takes_remainder) by order_id = 1
+    check: abs(discount - order_discount * gross / order_gross) < 0.01
+    where: not takes_remainder and order_gross <> 0
+  - {name: zero-gross orders carry no discount, check: discount = 0, where: order_gross = 0}
 
 stated:
   procedure: >
-    Split the discount across lines pro rata by gross amount,
-    round each down to the cent, and give the leftover cents
-    to the first line.
+    Split the discount across lines pro rata by gross amount, round each
+    down to the cent, and give the leftover cents to the first line.
   owner: finance
-  tests: golden/discount_allocation/
+  cases: [C-0201, C-0202]
 ```
 
-The proven properties force every line's amount except for the rounding direction and which line takes the remainder. Those two details are all the stated sentence carries.
+The proven properties bound every line except the remainder line, which the total then fixes. The rounding direction and the choice of remainder line stay stated.
 
-## Lineage lock
+### Lineage lock
 
-Generated by the checker from the SQL, reviewed by a person, and stored beside the spec. It is not written by hand.
+Generated by the tool, then approved. Not written by hand.
 
 ```yaml
-# lineage.lock.yaml (generated, then approved)
 fact_order_line:
   order_id:      [order_lines.order_id]
   country_code:  [customers.country_code]
-  net_amount:    [order_lines.gross_amount, order_lines.discount_amount]
-  load_batch_id: constant        # declared at review
+  net_amount:    [order_lines.gross_amount, order_lines.discount_amount, order_lines.refund_amount]
+  load_batch_id: constant
 ```
-
-Only the set of source columns is recorded, not the expression. See [partial-by-design.md](partial-by-design.md#lineage-lock).
-
-## Cases
-
-Sample inputs with expected outputs, each with a small metadata file that gives it an identity and links it to rules. The data is files, not spec syntax.
-
-```text
-cases/
-  C-0001/
-    case.yaml            # id, kind, title, triage, state, links, found_by, about
-    input/
-      order_lines.csv
-      customers.csv
-    expected/
-      fact_order_line.csv
-  C-0142/
-    ...
-```
-
-Each case is marked `kind: observed` or `kind: synthetic`. Observed cases are real data with real keys. Synthetic cases are keyed from a reserved range when they are created.
-
-See [cases.md](cases.md) for the fields, the link roles and the checks the links enable.
 
 ## Readable by a generator
 
-The spec should be precise enough for a test data generator to read: scopes as predicates, value domains stated, assumptions named, time bounds as numbers. See [data-generation.md](data-generation.md).
-
-## How these files change
-
-The sketches above are snapshots. [use-cases.md](use-cases.md) shows the same files changing over time as diffs, including several fields that appear only there (`excluding`, `when_missing`, `across_time`, `because`, `intentional_changes`).
-
-## Provenance
-
-Every rule, exception and law should be able to record where it came from: a case identifier, a decision record, a person. This is what makes the spec auditable and lets edge cases trace to the clause they produced.
+The spec doubles as input for a test data generator: valid rows from contracts, data that breaks exactly one assumption, rows inside and just outside an exception's scope, and one row per decision-table branch. That needs scopes as predicates, stated value domains, named assumptions and time bounds as numbers, which the checker needs anyway. Building a generator is outside the core tool.
