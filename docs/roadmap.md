@@ -86,4 +86,5 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 - Verifying the execution engine.
 - Replacing run-time data tests.
 - Judging whether a spec is correct or a design is good.
-- Generating SQL. Implementors write it. The checker judges it.
+- Generating SQL or any other code. Implementors write it. The checker judges it. This is a deliberate boundary, not a missing feature.
+- Defining a new data contract standard. Contracts describe data at rest and already have one.

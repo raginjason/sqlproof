@@ -4,6 +4,17 @@ A primary goal of sqlproof is to let agents and engineers iterate on data transf
 
 The spec fixes what must be true of the result. It says nothing about how the SQL gets there. Any implementation that the checker can prove against the guarantees is accepted, and two accepted implementations never need to be compared with each other.
 
+## Strictness buys the freedom
+
+The freedom comes from the spec being brutally specific. The two are one trade:
+
+- **People are strict about the outcome.** The spec says exactly what must be true: the grain, how each measure is derived, what must be conserved, which exceptions exist and how each is handled. It leaves no claim to interpretation.
+- **Implementors are free about the method.** Because the outcome is pinned and checked by proof, the method needs no approval. Structure, style, decomposition and optimization are the implementor's call.
+
+A loose spec inverts this. If nothing states exactly what must hold, every implementation choice might matter, so each one has to be reviewed by a person who carries the real requirements in their head. Rules about how to write the SQL pile up as a stand-in for knowing what it must do. Agents make that worse, because they produce more SQL than anyone can read.
+
+So the effort moves. Less goes into reviewing SQL. More goes into saying precisely what is required. That effort is spent once per requirement, and it keeps paying for every rewrite afterwards.
+
 ## The smallest example
 
 Spec:

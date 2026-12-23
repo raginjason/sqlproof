@@ -1,6 +1,6 @@
 # Workflow
 
-How a spec gets written, how it is validated, and how it becomes the authority. This document describes the process around the checker. Most of it is practice, not tooling.
+How a spec gets written, how it is validated, and how it becomes the authority. This document describes the process around the checker. Most of it is practice, not tooling. For the day-to-day loops once a spec exists, see [iteration-cycle.md](iteration-cycle.md).
 
 ## Roles
 

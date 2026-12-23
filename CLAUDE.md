@@ -1,14 +1,15 @@
 # Working in this repository
 
-sqlproof is a design-stage project: a static checker that proves SQL transformations satisfy their data contracts. There is no code yet.
+sqlproof is a design-stage project: a static checker that proves what SQL does to data in flow, between data contracts that describe it at rest. It is not a SQL or code generator. There is no code yet.
 
 ## Read first
 
 1. `README.md` for the idea.
 2. `docs/concepts.md` for the vocabulary. Use these terms consistently.
 3. `docs/implementation-freedom.md` for the primary goal: free iteration on SQL without breaking the spec's guarantees.
-4. `docs/beyond-constraints.md` for what the project is aiming at beyond key and constraint checking.
-5. `docs/roadmap.md` for what v0 includes and excludes.
+4. `docs/iteration-cycle.md` for how a project using the tool moves day to day.
+5. `docs/beyond-constraints.md` for what the project is aiming at beyond key and constraint checking.
+6. `docs/roadmap.md` for what v0 includes and excludes.
 
 ## Ground rules
 
@@ -16,6 +17,7 @@ sqlproof is a design-stage project: a static checker that proves SQL transformat
 - **Fail safe.** Anything the checker has not been explicitly taught returns Unknown, never Proven.
 - **Keep the rule list short and reviewable.** Every inference rule needs a test that tries to break it.
 - **Do not grow the spec vocabulary casually.** New patterns, laws or syntax need an issue and a decision first.
+- **No SQL generation.** The tool judges SQL. It never writes or rewrites it. Do not add features that emit SQL.
 - **Keep examples generic.** This repository is public. Use the order and ledger domain from the docs. Do not add details from any real company's systems or data.
 
 ## Process

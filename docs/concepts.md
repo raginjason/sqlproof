@@ -19,6 +19,25 @@ This document defines the ideas the rest of the project builds on. The examples 
 
 ## 1. Spec, SQL and checker
 
+### Data at rest and data in flow
+
+A data contract describes a dataset **at rest**: its columns, types, keys and quality rules. It is a statement about one table at one moment.
+
+sqlproof is about data **in flow**: what a transformation does on the way from one dataset to another. Flow claims relate an output to its inputs. Examples are that every source row is accounted for, that a measure is derived in a stated way, that a late record does not change a final row, and that a missing record gets declared handling.
+
+| | At rest | In flow |
+| --- | --- | --- |
+| Describes | A dataset | A transformation between datasets |
+| Typical statement | "`order_id` is unique" | "No order is lost or counted twice between source and fact" |
+| Expressed in | A data contract | Patterns, laws, measure definitions, exceptions |
+| Verified by | Constraints and data tests | Proof against the SQL |
+
+The spec contains both. Contracts are the fixed points, and the flow claims connect them. Nailing down the flow is the purpose of the tool.
+
+### The three parts
+
+sqlproof does not generate SQL. It anchors what the SQL must be by stating requirements concretely and proving the SQL meets them.
+
 - **Spec:** what must be true about the data. It is written and approved by people.
 - **SQL:** the implementation. It can be written by an engineer or an agent, in any structure.
 - **Checker:** a deterministic program that decides whether the SQL satisfies the spec. It contains no machine learning and gives the same answer every time.
@@ -208,6 +227,7 @@ The ledger shows where bugs can still hide. Shrinking it over time is the roadma
 | Assumption list | The checker's output of assumptions not enforced by the platform. |
 | Contract | A description of one dataset: schema, keys, relationships, rules. |
 | Exception | A named, bounded deviation from a required rule. |
+| Flow claim | A statement relating a transformation's output to its inputs. |
 | Grain | The set of columns that identifies one row. |
 | Guarantee | A property the output contract promises. |
 | Incidental rule | A regularity observed in data that the business does not require. |

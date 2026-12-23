@@ -2,6 +2,11 @@
 
 > These are sketches to make the concepts concrete. No syntax here is final, and none of it is implemented.
 
+## Two parts of a spec
+
+- **At rest:** dataset contracts. Use ODCS as is.
+- **In flow:** what a transformation must do between contracts. This is the part sqlproof adds: patterns, measure definitions, laws and exceptions.
+
 ## Guiding choices
 
 - **Build on ODCS.** The [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/latest/) already covers schema, primary keys, relationships, library quality rules and SLAs. Use it as is for those.

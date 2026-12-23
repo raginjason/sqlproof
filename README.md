@@ -1,6 +1,10 @@
 # sqlproof
 
-Static checker that proves SQL transformations satisfy their data contracts, and lists the assumptions each proof depends on.
+Static checker that proves what your SQL does to data as it flows from source to output, and lists the assumptions each proof depends on.
+
+A data contract describes what data looks like **at rest**. sqlproof specifies and proves what happens to it **in flow**: what each transformation must preserve, combine, derive and exclude on the way from one contract to the next.
+
+It is **not a SQL generator**. You or your agents write the SQL. sqlproof anchors what that SQL has to be, by stating the requirements concretely and proving the SQL meets them.
 
 > **Status: design stage.** There is no code yet. This repository currently holds the concepts, a proposed architecture and a roadmap. Everything here is open to change.
 
@@ -10,13 +14,17 @@ Static checker that proves SQL transformations satisfy their data contracts, and
 
 Data teams describe what should be true about their data in contracts, tests and tribal knowledge. The SQL that is supposed to make it true is reviewed by eye and tested against whatever data happens to exist. As more of that SQL is written by AI agents, review by eye stops scaling.
 
-sqlproof separates three things:
+Contracts help with the endpoints. They say a table has these columns, this key and these quality rules. They do not say how the table came to be: which source rows it must account for, how a measure is derived, what happens to a late or missing record, or whether a rerun may change history. That is the data flow, and it is where most transformation bugs live.
+
+sqlproof pins the flow down. It separates three things:
 
 - **The spec** says what must be true: grain, keys, relationships, measure definitions, laws between datasets, and known exceptions. People own it.
 - **The SQL** makes it true. Anyone or anything can write it, in any shape.
 - **The checker** reads both and returns a verdict for each claim in the spec.
 
 **The primary goal is to let agents and engineers iterate on transformations freely, without being able to break the spec's guarantees.**
+
+The two halves depend on each other. A brutally specific spec is what frees engineers and agents to write the SQL as they see fit. When the requirements are exact and checked by proof, nobody has to police how the SQL is written, because anything that passes is acceptable by definition. A vague spec has the opposite effect: every implementation choice needs a reviewer, since nothing else says whether it was allowed.
 
 The spec is stated as properties, not as a reference query, so the implementation stays open:
 
@@ -99,6 +107,16 @@ Keys, foreign keys and not-null are the checker's inputs. What it proves are sta
 
 See [docs/beyond-constraints.md](docs/beyond-constraints.md) for each of these with an example.
 
+## What this is not
+
+| It is not | Because |
+| --- | --- |
+| A SQL or code generator | It never writes SQL. It judges SQL that someone else wrote. |
+| A data contract standard | It builds on contracts such as ODCS for data at rest, and adds the flow between them. |
+| A data testing framework | It reads no data. Tests check the rows that exist. Proofs cover every dataset that meets the assumptions. |
+| A transformation framework or orchestrator | It does not run, schedule or materialize anything. |
+| A proof of the execution engine | It trusts the engine to implement SQL as modeled. |
+
 ## Two layers
 
 - **Design time (this project):** proofs about the pipeline's logic. No data is read.
@@ -111,6 +129,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | Document | Contents |
 | --- | --- |
 | [docs/concepts.md](docs/concepts.md) | The core ideas and vocabulary. Start here. |
+| [docs/iteration-cycle.md](docs/iteration-cycle.md) | The day-to-day loops of a project that uses this. |
 | [docs/implementation-freedom.md](docs/implementation-freedom.md) | The primary goal: free iteration on SQL without breaking guarantees. |
 | [docs/beyond-constraints.md](docs/beyond-constraints.md) | What this proves that table constraints cannot. |
 | [docs/spec-format.md](docs/spec-format.md) | Sketches of what the spec could look like. |
