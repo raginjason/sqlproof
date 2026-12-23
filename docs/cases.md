@@ -9,6 +9,8 @@ There are two kinds, and they share one record format:
 
 See [Observed and synthetic cases](#observed-and-synthetic-cases) for how they differ.
 
+Cases are not only for exceptions. An ordinary record that behaves exactly as expected is a case too, and a collection needs them. See [Normal cases](#normal-cases).
+
 This document describes how cases are recorded, how they link to rules, and how a whole collection can be assembled into one dataset to validate a pipeline end to end.
 
 > The format below is a sketch. Nothing here is implemented.
@@ -109,6 +111,36 @@ That is the route for publishing an example of a real anomaly, and for keeping a
 
 Keying is settled when the data is created. Synthetic cases are keyed properly from the outset. Observed cases already are. Nothing is re-keyed afterwards.
 
+## Normal cases
+
+Edge cases get collected because they hurt. Left alone, a collection ends up describing every unusual path and none of the ordinary ones. Normal cases correct that.
+
+A normal case is an ordinary record that behaves as expected. It uses the same format as any other case.
+
+```yaml
+id: C-0007
+kind: observed
+title: Ordinary order line with one customer and one segment
+shows: a plain order line
+expects: one fact row, all columns populated
+triage: example_only
+state: current
+links:
+  - {law: conserves row count, role: supports}
+  - {rule: net_amount definition, role: supports}
+```
+
+What normal cases are for:
+
+- **Breadth.** One normal case pins every column of the output, which is what anchors the plain columns that are not worth a proof. See [partial-by-design.md](partial-by-design.md).
+- **A baseline.** An anomaly is only visible against what normal looks like.
+- **Grounding rules.** A rule supported only by exceptions has never been shown to hold in the ordinary case.
+- **Assembly.** An end-to-end dataset made only of edge cases is not a realistic test.
+
+Whether a case is normal or exceptional does not need its own field. It follows from the links: a case with an `inside` link is an exception case, and a case with only `supports` links is a normal one.
+
+A few are enough. Aim for one per pattern, one per branch of each decision table and one per report, not one per row shape.
+
 ## Links and roles
 
 A link says how a case bears on a rule, law or exception.
@@ -124,7 +156,7 @@ Links are stored on the case only. The reverse index, from each rule to its case
 
 ## Triage and state
 
-A case carries two separate fields, because they answer different questions and change independently. A case can be lifted into an exception and, later, resolved.
+A case carries two separate fields, because they answer different questions and change independently. A case can be lifted into an exception and, later, become historical.
 
 **Triage** says what the spec did with the case.
 
@@ -142,17 +174,22 @@ An existing collection can be imported as `unclassified` and linked gradually.
 | State | Meaning |
 | --- | --- |
 | `current` | Still true. For an observed case, the source still shows it. |
-| `resolved` | Observed cases only. The source no longer shows it. The snapshot is kept as a record. |
+| `historical` | Observed cases only. The source no longer matches the snapshot. The case is a true record of how the data stood when it was captured. |
 | `retired` | Withdrawn, for a reason unrelated to the source data changing. |
 
-A resolved case records how it was resolved:
+`historical` is deliberately neutral. It applies to a normal case as readily as to an anomaly, and it does not mean anything was wrong. A historical case is still a valid example: the pipeline must still handle data of that shape.
 
-| `resolved.how` | Meaning |
-| --- | --- |
-| `backfill` | Missing data was supplied. |
-| `correction` | Wrong values were fixed. |
-| `deletion` | The records were removed on purpose. The case may have to be deleted too. |
-| `expiry` | The records aged out under retention. Nothing was repaired. They are just gone. |
+A historical case records how the source changed:
+
+| `source_changed.how` | Meaning | Typical for |
+| --- | --- | --- |
+| `update` | The record changed in the ordinary course of business. | Normal cases |
+| `backfill` | Missing data was supplied. | Anomalies |
+| `correction` | Wrong values were fixed. | Anomalies |
+| `deletion` | The records were removed on purpose. The case may have to be deleted too. | Either |
+| `expiry` | The records aged out under retention. They are just gone. | Either |
+
+"Resolved" is a word for anomalies, not for cases. A case becomes historical. If the case sat inside an exception and the source was backfilled or corrected, it is the exception that is resolved.
 
 A retired case records why:
 
@@ -163,7 +200,7 @@ A retired case records why:
 | `duplicate` | Another case shows the same thing. |
 | `superseded` | Replaced by a better case. |
 
-Synthetic cases are `current` or `retired`. They are never `resolved`, because they do not depend on the source.
+Synthetic cases are `current` or `retired`. They are never `historical`, because they do not depend on the source.
 
 ## When the source data changes
 
@@ -177,7 +214,7 @@ An observed case and a synthetic case answer to different things, so they age di
 
 Suppose observed case C-0142 shows a customer with no segment row, and synthetic case C-0318 is modeled on it. Then the gap is backfilled.
 
-**The observed case** no longer matches reality. Its `found_by` predicate returns nothing, and its snapshot differs from the current source. It is not wrong: it is a true record of what the data did when it was captured. Its state becomes `resolved`, and the snapshot is kept as the evidence for why a rule or exception was written.
+**The observed case** no longer matches reality. Its `found_by` predicate returns nothing, and its snapshot differs from the current source. It is not wrong: it is a true record of what the data did when it was captured. Its state becomes `historical`, and the snapshot is kept as the evidence for why a rule or exception was written.
 
 **The synthetic case stays in place.** Nothing about it depended on the source. It keeps exercising the handling for a customer with no segment row, for as long as the spec says that handling should exist. The `modeled_on` link remains as provenance, even if the observed case is later retired or deleted.
 
@@ -187,24 +224,24 @@ The case records when that happened:
 id: C-0142
 kind: observed
 triage: lifted
-state: resolved
-resolved:
-  at: 2027-02-11T14:30:00Z         # when the source was repaired, if known
+state: historical
+source_changed:
+  at: 2027-02-11T14:30:00Z         # when the source changed, if known
   detected: 2027-02-12T06:00:00Z   # when the drift check first saw it
-  how: backfill                    # backfill, correction, deletion or expiry
+  how: backfill                    # update, backfill, correction, deletion or expiry
 ```
 
 | Field | Meaning |
 | --- | --- |
-| `resolved.at` | When the source data changed. Left empty if nobody knows. |
-| `resolved.detected` | When the change was first noticed. Always known. |
-| `resolved.how` | What kind of change it was. |
+| `source_changed.at` | When the source data changed. Left empty if nobody knows. |
+| `source_changed.detected` | When the change was first noticed. Always known. |
+| `source_changed.how` | What kind of change it was. |
 
 Both timestamps are in UTC. They are kept apart because they are often different, and the gap matters: between the two, the case was already stale without anyone knowing.
 
-The resolution time is more than bookkeeping:
+The change time is more than bookkeeping:
 
-- **Replaying history.** A pipeline rerun against source data as it stood before `resolved.at` still meets the anomaly. The time says which reruns need the handling.
+- **Replaying history.** A pipeline rerun against source data as it stood before `source_changed.at` still meets the data as the case shows it. The time says which reruns need the handling.
 - **Explaining old output.** Reports produced before that time were built on the unrepaired data.
 - **Bounding an exception.** If the exception stays, the time can close its scope: the deviation exists only in source data as of before the repair.
 
@@ -212,8 +249,8 @@ What happens next depends on the spec, not on the data:
 
 | Spec decision | Observed case | Synthetic case |
 | --- | --- | --- |
-| Keep the exception and its handling | `resolved`, kept as a record | Unchanged |
-| Remove the exception, so the rule is universal again | `resolved` | Kept, with its expectation inverted: the same data must now be flagged as a violation |
+| Keep the exception and its handling | `historical`, kept as a record | Unchanged |
+| Remove the exception, so the rule is universal again | `historical` | Kept, with its expectation inverted: the same data must now be flagged as a violation |
 | Rewrite the rule | Re-triaged against the new rule | Expected output updated, or retired |
 
 The second row is worth noting. When an exception is deleted, the cases that sat inside it become tests that the gap can never quietly reopen.
@@ -224,7 +261,8 @@ The tool can check observed cases against the source on a schedule and report wh
 
 | Signal | Meaning |
 | --- | --- |
-| `found_by` matches fell to zero | The anomaly was repaired. Candidate for `resolved`. The check's run time becomes `resolved.detected`. |
+| `found_by` matches fell to zero | The anomaly was repaired. Candidate for `historical`. The check's run time becomes `source_changed.detected`. |
+| A normal case's record has ordinary updates | Nothing is wrong. The case becomes `historical` with `how: update`, or is re-captured if a current example is wanted. |
 | `found_by` matches are growing | The anomaly is live. For a case inside an exception, the exception is no longer closed. |
 | Snapshot rows differ from the source for the same keys | The record was corrected or has changed since capture. |
 | Keys in the snapshot no longer exist in the source | The record was deleted or expired. Check which, and whether the case must be deleted too. |

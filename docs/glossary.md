@@ -81,12 +81,16 @@ The project's vocabulary in one place. Each term has one meaning, and the docs u
 | Modeled on | The link from a synthetic case to the observed case it imitates. |
 | Snapshot | The frozen input rows and expected output of a case. |
 | Found by | The predicate that located an observed case in real data. Provenance, not the case itself. |
-| Drift | An observed case no longer matching the source it was captured from, because the data was repaired, corrected or deleted. |
+| Drift | An observed case no longer matching the source it was captured from, because the data was updated, repaired, deleted or expired. |
 | Triage | What the spec did with a case: unclassified, lifted, example only or policy. |
-| State | Whether a case is still live: current, resolved or retired. |
-| Resolved | The state of an observed case that the source no longer shows, through backfill, correction, deletion or expiry. The snapshot is kept as a record. |
+| State | Whether a case is still live: current, historical or retired. |
+| Historical | The state of an observed case whose source no longer matches its snapshot. Neutral: it applies to normal cases and anomalies alike, and the case remains a valid example. |
+| Normal case | A case showing an ordinary record behaving as expected. Has only `supports` links. |
+| Exception case | A case with an `inside` link to an exception. |
+| Resolved | Said of an anomaly or exception, not of a case: the source data was backfilled or corrected. |
 | Retired | The state of a case withdrawn for a reason other than the source changing. |
-| Resolution time | When the source data behind an observed case or an exception was repaired. Recorded separately from when the repair was detected. |
+| Source change time | When the source data behind an observed case changed. Recorded separately from when the change was detected. |
+| Resolution time | When the source data behind an exception was repaired. |
 | Reserved key range | Keys set aside for synthetic data, which real keys never use. |
 | Background data | Ordinary generated rows that surround cases in an assembled dataset. |
 | Assembly | Combining all cases with background data into one dataset and running the pipeline end to end. |
