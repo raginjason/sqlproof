@@ -27,7 +27,8 @@ kind: observed
 title: Customer created during the segmentation outage
 shows: customer exists with no segment row
 expects: order lines kept, segment = unknown
-status: lifted
+triage: lifted
+state: current
 
 data: cases/C-0142/            # frozen input rows and expected output
 captured: 2026-11-03
@@ -52,7 +53,8 @@ links:
 | `found_by` | Observed cases only. The predicate that located the case in real data. Provenance, not the case itself. |
 | `about` | Observed cases only. The real entity the case concerns, by its real key. Lets anyone look it up again. |
 | `links` | The rules, laws and exceptions this case bears on. |
-| `status` | Where the case is in triage. |
+| `triage` | What the spec did with the case. |
+| `state` | Whether the case is still live. |
 
 ## Data and predicate: both, with different jobs
 
@@ -120,18 +122,48 @@ A link says how a case bears on a rule, law or exception.
 
 Links are stored on the case only. The reverse index, from each rule to its cases, is generated, so the two directions cannot drift apart.
 
-## Status
+## Triage and state
 
-| Status | Meaning |
+A case carries two separate fields, because they answer different questions and change independently. A case can be lifted into an exception and, later, resolved.
+
+**Triage** says what the spec did with the case.
+
+| Triage | Meaning |
 | --- | --- |
-| `unclassified` | Imported, not yet triaged. A valid state. |
+| `unclassified` | Imported, not yet triaged. A valid value. |
 | `lifted` | Generalized into a rule, law or exception. |
 | `example_only` | Kept as an example. No general rule was found. |
 | `policy` | Turned into a run-time policy for bad source data. |
-| `retired` | No longer relevant. Kept for history. |
-| `resolved_at_source` | Observed cases only. The source data has since changed, so the case no longer occurs. The snapshot is kept as a record. |
 
 An existing collection can be imported as `unclassified` and linked gradually.
+
+**State** says whether the case is still live.
+
+| State | Meaning |
+| --- | --- |
+| `current` | Still true. For an observed case, the source still shows it. |
+| `resolved` | Observed cases only. The source no longer shows it. The snapshot is kept as a record. |
+| `retired` | Withdrawn, for a reason unrelated to the source data changing. |
+
+A resolved case records how it was resolved:
+
+| `resolved.how` | Meaning |
+| --- | --- |
+| `backfill` | Missing data was supplied. |
+| `correction` | Wrong values were fixed. |
+| `deletion` | The records were removed on purpose. The case may have to be deleted too. |
+| `expiry` | The records aged out under retention. Nothing was repaired. They are just gone. |
+
+A retired case records why:
+
+| `retired.reason` | Meaning |
+| --- | --- |
+| `not_an_anomaly` | On investigation, the behavior was expected. |
+| `rule_changed` | The business rule changed, so the behavior is now legitimate. |
+| `duplicate` | Another case shows the same thing. |
+| `superseded` | Replaced by a better case. |
+
+Synthetic cases are `current` or `retired`. They are never `resolved`, because they do not depend on the source.
 
 ## When the source data changes
 
@@ -145,7 +177,7 @@ An observed case and a synthetic case answer to different things, so they age di
 
 Suppose observed case C-0142 shows a customer with no segment row, and synthetic case C-0318 is modeled on it. Then the gap is backfilled.
 
-**The observed case** no longer matches reality. Its `found_by` predicate returns nothing, and its snapshot differs from the current source. It is not wrong: it is a true record of what the data did when it was captured. Its status becomes `resolved_at_source`, and the snapshot is kept as the evidence for why a rule or exception was written.
+**The observed case** no longer matches reality. Its `found_by` predicate returns nothing, and its snapshot differs from the current source. It is not wrong: it is a true record of what the data did when it was captured. Its state becomes `resolved`, and the snapshot is kept as the evidence for why a rule or exception was written.
 
 **The synthetic case stays in place.** Nothing about it depended on the source. It keeps exercising the handling for a customer with no segment row, for as long as the spec says that handling should exist. The `modeled_on` link remains as provenance, even if the observed case is later retired or deleted.
 
@@ -154,11 +186,12 @@ The case records when that happened:
 ```yaml
 id: C-0142
 kind: observed
-status: resolved_at_source
+triage: lifted
+state: resolved
 resolved:
   at: 2027-02-11T14:30:00Z         # when the source was repaired, if known
   detected: 2027-02-12T06:00:00Z   # when the drift check first saw it
-  how: backfill                    # backfill, correction or deletion
+  how: backfill                    # backfill, correction, deletion or expiry
 ```
 
 | Field | Meaning |
@@ -179,8 +212,8 @@ What happens next depends on the spec, not on the data:
 
 | Spec decision | Observed case | Synthetic case |
 | --- | --- | --- |
-| Keep the exception and its handling | `resolved_at_source`, kept as a record | Unchanged |
-| Remove the exception, so the rule is universal again | `resolved_at_source` or `retired` | Kept, with its expectation inverted: the same data must now be flagged as a violation |
+| Keep the exception and its handling | `resolved`, kept as a record | Unchanged |
+| Remove the exception, so the rule is universal again | `resolved` | Kept, with its expectation inverted: the same data must now be flagged as a violation |
 | Rewrite the rule | Re-triaged against the new rule | Expected output updated, or retired |
 
 The second row is worth noting. When an exception is deleted, the cases that sat inside it become tests that the gap can never quietly reopen.
@@ -191,10 +224,10 @@ The tool can check observed cases against the source on a schedule and report wh
 
 | Signal | Meaning |
 | --- | --- |
-| `found_by` matches fell to zero | The anomaly was repaired. Candidate for `resolved_at_source`. The check's run time becomes `resolved.detected`. |
+| `found_by` matches fell to zero | The anomaly was repaired. Candidate for `resolved`. The check's run time becomes `resolved.detected`. |
 | `found_by` matches are growing | The anomaly is live. For a case inside an exception, the exception is no longer closed. |
 | Snapshot rows differ from the source for the same keys | The record was corrected or has changed since capture. |
-| Keys in the snapshot no longer exist in the source | The record was deleted. Check whether the case must be deleted too. |
+| Keys in the snapshot no longer exist in the source | The record was deleted or expired. Check which, and whether the case must be deleted too. |
 
 Synthetic cases need no such check. They are rechecked whenever the spec or a source contract changes.
 

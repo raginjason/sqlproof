@@ -175,7 +175,7 @@ Sample inputs with expected outputs, each with a small metadata file that gives 
 ```text
 cases/
   C-0001/
-    case.yaml            # id, kind, title, links, status, found_by, about
+    case.yaml            # id, kind, title, triage, state, links, found_by, about
     input/
       order_lines.csv
       customers.csv

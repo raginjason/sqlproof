@@ -182,7 +182,7 @@ The handling should be correct whether or not the gap is ever repaired.
 | What happens | What to do |
 | --- | --- |
 | Never repaired | Nothing. The exception is permanent and documented. |
-| Fully backfilled | The inside count reaches zero. Record `resolved_at`. Delete the exception, or keep it bounded to source data as of before that time if history is still replayed. The rule becomes universal. The checker reports the handling as unreachable, and it can be removed. Observed cases inside it become `resolved_at_source`, and synthetic cases modeled on them are kept with inverted expectations. See [cases.md](cases.md#when-the-source-data-changes). |
+| Fully backfilled | The inside count reaches zero. Record `resolved_at`. Delete the exception, or keep it bounded to source data as of before that time if history is still replayed. The rule becomes universal. The checker reports the handling as unreachable, and it can be removed. Observed cases inside it become `resolved`, and synthetic cases modeled on them are kept with inverted expectations. See [cases.md](cases.md#when-the-source-data-changes). |
 | Partly backfilled | The baseline falls. Narrow the scope if the remainder has clean edges. |
 | The gap reappears elsewhere | That is a violation outside the scope. Start again at step 3. Do not widen the old exception to cover it. |
 

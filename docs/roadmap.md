@@ -59,7 +59,7 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 | Laws | Conservation, idempotence, stability, derivability. Cross-dataset laws file. |
 | Run-time handoff | A defined format for the assumption list that a run-time tool can execute. |
 | Reconciliation | Settling windows and open items for laws between systems. |
-| Case format and runner | Cases with identities, links and statuses. Replay each case, and report orphan cases, ungrounded rules and unwitnessed exceptions. |
+| Case format and runner | Cases with identities, links, triage and state. Replay each case, and report orphan cases, ungrounded rules and unwitnessed exceptions. |
 | Synthetic cases | Constructed counterparts to observed cases, keyed from a reserved range, optionally modeled on an observed case. |
 | End-to-end assembly | Union observed cases, synthetic cases and generated background into one dataset, run the whole pipeline and validate, including a no-interference check. |
 | Generator-readable spec | Tighten the format so a test data generator can read contracts, assumptions, exceptions and laws. |
