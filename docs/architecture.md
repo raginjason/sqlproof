@@ -24,7 +24,7 @@
               verdicts + counterexamples + assumption list
 ```
 
-The checker is a static tool. It runs at build time and never reads data.
+The checker is a static tool. It runs at build time and its proofs never read data. The example runner is a separate, optional component that executes SQL on small sample inputs.
 
 ## Components
 

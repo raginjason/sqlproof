@@ -129,7 +129,7 @@ See [docs/beyond-constraints.md](docs/beyond-constraints.md) for each of these w
 | --- | --- |
 | A SQL or code generator | It never writes SQL. It judges SQL that someone else wrote. |
 | A data contract standard | It builds on contracts such as ODCS for data at rest, and adds the flow between them. |
-| A data testing framework | It reads no data. Tests check the rows that exist. Proofs cover every dataset that meets the assumptions. |
+| A data testing framework | Its proofs read no data. Tests check the rows that exist. Proofs cover every dataset that meets the assumptions. Examples are a supplement for breadth, not the core. |
 | A transformation framework or orchestrator | It does not run, schedule or materialize anything. |
 | A proof of the execution engine | It trusts the engine to implement SQL as modeled. |
 
