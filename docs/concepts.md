@@ -4,7 +4,7 @@ This document defines the ideas the rest of the project builds on. The examples 
 
 ## Contents
 
-1. [Spec, SQL and checker](#1-spec-sql-and-checker)
+1. [Spec, implementation and checker](#1-spec-implementation-and-checker)
 2. [Two layers: design time and run time](#2-two-layers-design-time-and-run-time)
 3. [Assumptions and guarantees](#3-assumptions-and-guarantees)
 4. [Verdicts](#4-verdicts)
@@ -17,7 +17,7 @@ This document defines the ideas the rest of the project builds on. The examples 
 11. [The trust ledger](#11-the-trust-ledger)
 12. [Glossary](#12-glossary)
 
-## 1. Spec, SQL and checker
+## 1. Spec, implementation and checker
 
 ### Data at rest and data in flow
 
