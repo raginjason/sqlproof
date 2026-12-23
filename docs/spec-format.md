@@ -58,6 +58,7 @@ exceptions:
     scope: customers.created_at in [<start>, <end>)
     reason: upstream job failed, never backfilled
     resolution: undecided
+    resolved_at:                   # set if the gap is ever repaired
     on_match: assign unknown segment
 ```
 

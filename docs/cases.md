@@ -149,6 +149,32 @@ Suppose observed case C-0142 shows a customer with no segment row, and synthetic
 
 **The synthetic case stays in place.** Nothing about it depended on the source. It keeps exercising the handling for a customer with no segment row, for as long as the spec says that handling should exist. The `modeled_on` link remains as provenance, even if the observed case is later retired or deleted.
 
+The case records when that happened:
+
+```yaml
+id: C-0142
+kind: observed
+status: resolved_at_source
+resolved:
+  at: 2027-02-11T14:30:00Z         # when the source was repaired, if known
+  detected: 2027-02-12T06:00:00Z   # when the drift check first saw it
+  how: backfill                    # backfill, correction or deletion
+```
+
+| Field | Meaning |
+| --- | --- |
+| `resolved.at` | When the source data changed. Left empty if nobody knows. |
+| `resolved.detected` | When the change was first noticed. Always known. |
+| `resolved.how` | What kind of change it was. |
+
+Both timestamps are in UTC. They are kept apart because they are often different, and the gap matters: between the two, the case was already stale without anyone knowing.
+
+The resolution time is more than bookkeeping:
+
+- **Replaying history.** A pipeline rerun against source data as it stood before `resolved.at` still meets the anomaly. The time says which reruns need the handling.
+- **Explaining old output.** Reports produced before that time were built on the unrepaired data.
+- **Bounding an exception.** If the exception stays, the time can close its scope: the deviation exists only in source data as of before the repair.
+
 What happens next depends on the spec, not on the data:
 
 | Spec decision | Observed case | Synthetic case |
@@ -165,7 +191,7 @@ The tool can check observed cases against the source on a schedule and report wh
 
 | Signal | Meaning |
 | --- | --- |
-| `found_by` matches fell to zero | The anomaly was repaired. Candidate for `resolved_at_source`. |
+| `found_by` matches fell to zero | The anomaly was repaired. Candidate for `resolved_at_source`. The check's run time becomes `resolved.detected`. |
 | `found_by` matches are growing | The anomaly is live. For a case inside an exception, the exception is no longer closed. |
 | Snapshot rows differ from the source for the same keys | The record was corrected or has changed since capture. |
 | Keys in the snapshot no longer exist in the source | The record was deleted. Check whether the case must be deleted too. |
