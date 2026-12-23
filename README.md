@@ -54,7 +54,7 @@ The spec is partial by design. Specifying every column would turn it into a sour
 
 - **Proofs** for the few claims that must hold for all data.
 - **A lineage lock** for where each column comes from. The tool generates it, a person approves it once, and after that only changes need review.
-- **Examples** (sample inputs with expected outputs) for exact values across every column. Collected cases are these examples, each with an identity and links to the rules it bears on.
+- **Examples** (sample inputs with expected outputs) for exact values across every column. Collected cases are these examples, each with an identity and links to the rules it bears on. A case is either observed (real data, real keys) or synthetic (constructed).
 
 See [docs/partial-by-design.md](docs/partial-by-design.md).
 
@@ -145,6 +145,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | Document | Contents |
 | --- | --- |
 | [docs/concepts.md](docs/concepts.md) | The core ideas and vocabulary. Start here. |
+| [docs/glossary.md](docs/glossary.md) | Every term, defined once. |
 | [docs/iteration-cycle.md](docs/iteration-cycle.md) | The day-to-day loops of a project that uses this, for brownfield rewrites and greenfield features. |
 | [docs/partial-by-design.md](docs/partial-by-design.md) | Why the spec is incomplete on purpose, and how proofs, a lineage lock and examples share the work. |
 | [docs/anomaly-to-spec.md](docs/anomaly-to-spec.md) | Walkthrough: turning a known data anomaly into a rule with a named exception. |

@@ -174,7 +174,7 @@ Sample inputs with expected outputs, each with a small metadata file that gives 
 ```text
 cases/
   C-0001/
-    case.yaml            # id, title, links, status, found_by, about
+    case.yaml            # id, kind, title, links, status, found_by, about
     input/
       order_lines.csv
       customers.csv
@@ -184,7 +184,7 @@ cases/
     ...
 ```
 
-Cases are real data with real keys. Synthetic data is recorded separately as scenarios, keyed from a reserved range.
+Each case is marked `kind: observed` or `kind: synthetic`. Observed cases are real data with real keys. Synthetic cases are keyed from a reserved range when they are created.
 
 See [cases.md](cases.md) for the fields, the link roles and the checks the links enable.
 

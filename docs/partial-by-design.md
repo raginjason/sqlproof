@@ -83,7 +83,7 @@ Limits:
 
 A sample input with its expected output pins every column at once, with no mapping. Two example rows with different country codes defeat any constant. Examples also confirm the value is right, not only that it comes from the right place.
 
-Examples are the natural home for edge cases that have already been collected with their expected outputs. [cases.md](cases.md) describes how each one is recorded and linked to the rules it bears on. They are weaker than proofs in one respect: an implementation can be fitted to them. That is why they cover breadth while proofs cover the claims that must hold for all data.
+Examples are the natural home for edge cases that have already been collected with their expected outputs. [cases.md](cases.md) describes how each one is recorded, as an observed or a synthetic case, and linked to the rules it bears on. They are weaker than proofs in one respect: an implementation can be fitted to them. That is why they cover breadth while proofs cover the claims that must hold for all data.
 
 ## How the three combine
 

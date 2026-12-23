@@ -27,11 +27,11 @@ sqlproof does not have to be the generator. The requirement is that the spec is 
 | Decision tables | One row per branch, plus rows that fall to the default. |
 | Patterns | SCD2 histories with version changes, late-arriving facts, boundary timestamps. |
 | Checker counterexamples | The exact rows from a Disproven verdict, as a reusable fixture. |
-| Collected cases | Background rows to surround them, and a synthetic scenario modeled on any case. The cases themselves are used as captured. |
+| Observed cases | Background rows to surround them, and a synthetic case modeled on any of them. The observed cases themselves are used as captured. |
 
 ## Assembling all cases end to end
 
-A second generation task starts from the collected cases. Cases are real data and keep their real keys. The generator's job is everything around them: ordinary background rows and any synthetic scenarios, keyed from a reserved range so they cannot collide with real keys. The cases and the generated data are then combined by a plain union into one coherent dataset.
+A second generation task starts from the collected cases. Observed cases are real data and keep their real keys. The generator's job is everything around them: ordinary background rows and any synthetic cases, keyed from a reserved range so they cannot collide with real keys. The observed cases and the generated data are then combined by a plain union into one coherent dataset.
 
 The whole pipeline is then run once, from sources to reports, and validated: every case's expected rows are present, every law holds across the combined data, the run-time checks fire for exactly the right rows, and each case gives the same result in the full run as it did alone.
 

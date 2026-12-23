@@ -1,8 +1,13 @@
 # Cases
 
-A case is real data that taught someone something: an edge case, an anomaly, a boundary, or an ordinary example of the normal path. Many projects collect these long before they have a spec.
+A case is a piece of data that teaches something: an edge case, an anomaly, a boundary, or an ordinary example of the normal path. Many projects collect these long before they have a spec.
 
-Cases are observed, not constructed. They keep their real keys and real values. Data that is made up, however realistic, is a scenario, and it is a different artifact with different rules. See [Cases and scenarios](#cases-and-scenarios).
+There are two kinds, and they share one record format:
+
+- An **observed case** was captured from real data. It keeps its real keys and real values.
+- A **synthetic case** was constructed, by hand or by a generator. It is keyed from a reserved range when it is created.
+
+See [Observed and synthetic cases](#observed-and-synthetic-cases) for how they differ.
 
 This document describes how cases are recorded, how they link to rules, and how a whole collection can be assembled into one dataset to validate a pipeline end to end.
 
@@ -18,6 +23,7 @@ Giving each case an identity and a few links turns the collection into the evide
 
 ```yaml
 id: C-0142
+kind: observed
 title: Customer created during the segmentation outage
 shows: customer exists with no segment row
 expects: order lines kept, segment = unknown
@@ -40,16 +46,17 @@ links:
 
 | Field | Purpose |
 | --- | --- |
+| `kind` | `observed` or `synthetic`. |
 | `shows`, `expects` | One sentence each, in plain words. What the data does and what should come out. |
 | `data` | The frozen snapshot: minimal input rows across tables, and the expected output rows. |
-| `found_by` | The predicate that located the case in real data. Provenance, not the case itself. |
-| `about` | The real entity the case concerns, by its real key. Lets anyone look it up again. |
+| `found_by` | Observed cases only. The predicate that located the case in real data. Provenance, not the case itself. |
+| `about` | Observed cases only. The real entity the case concerns, by its real key. Lets anyone look it up again. |
 | `links` | The rules, laws and exceptions this case bears on. |
 | `status` | Where the case is in triage. |
 
 ## Data and predicate: both, with different jobs
 
-The snapshot is the case. The predicate records where it came from.
+This section applies to observed cases. The snapshot is the case. The predicate records where it came from.
 
 | | Snapshot (`data`) | Predicate (`found_by`) |
 | --- | --- | --- |
@@ -67,16 +74,16 @@ Guidelines:
 
 - **Store a predicate, not a whole query.** "Which rows" is the useful part. For a case inside an exception, the predicate is the exception's scope, so link to it instead of repeating it.
 - **Keep snapshots minimal.** Only the few rows that show the behavior, and only the columns that matter.
-- **Keep real keys.** The key is the link back to reality. It is what lets a case be looked up again, checked against the predicate and trusted. Cases are never re-keyed.
+- **Keep real keys.** The key is the link back to reality. It is what lets an observed case be looked up again, checked against the predicate and trusted. Observed cases are never re-keyed.
 - **Drop what the case does not need.** Names, emails and other personal attributes can usually be left out or blanked without weakening the case. Keep the keys and the columns the behavior depends on.
-- **Treat snapshots as sensitive.** They are production rows. They belong under the same access controls as the source, which may mean a governed schema on the data platform, with only the metadata file in version control. A public repository holds scenarios only.
-- **Honor deletion.** If a real record must be erased, the case that contains it must go too. A scenario modeled on it can take its place.
+- **Treat snapshots as sensitive.** They are production rows. They belong under the same access controls as the source, which may mean a governed schema on the data platform, with only the metadata file in version control. A public repository holds synthetic cases only.
+- **Honor deletion.** If a real record must be erased, the observed case that contains it must go too. A synthetic case modeled on it can take its place.
 
-## Cases and scenarios
+## Observed and synthetic cases
 
-| | Case | Scenario |
+| | Observed case | Synthetic case |
 | --- | --- | --- |
-| Origin | Observed in real data | Constructed, by hand or by a generator |
+| Origin | Captured from real data | Constructed, by hand or by a generator |
 | Keys | Real. Never changed. | Assigned from a reserved range at creation, so they cannot collide with real keys or with each other. |
 | Evidence that something happens | Yes | No. It shows what would happen if it did. |
 | Can be looked up in the source | Yes, by key or by predicate | No |
@@ -84,21 +91,21 @@ Guidelines:
 | Typical use | Grounding a rule, witnessing an exception | Filling gaps: combinations never observed, boundaries, background volume |
 | Recorded with | `found_by`, `captured`, `about` | `generated_by` or `modeled_on` |
 
-Both link to rules with the same roles, and both can be replayed. The difference is what they prove. A case shows that reality does this. A scenario shows what the pipeline does with data of this shape.
+Both kinds link to rules with the same roles, share one id space and can be replayed. The difference is what they show. An observed case shows that reality does this. A synthetic case shows what the pipeline does with data of this shape.
 
-A scenario can be modeled on a case:
+A synthetic case can be modeled on an observed one:
 
 ```yaml
-id: S-0031
-kind: scenario
+id: C-0318
+kind: synthetic
 modeled_on: C-0142
-title: Customer with no segment row, synthetic
-data: scenarios/S-0031/
+title: Customer with no segment row
+data: cases/C-0318/
 ```
 
-That is the route for publishing an example of a real anomaly, and for keeping a stand-in when the real case has to be deleted.
+That is the route for publishing an example of a real anomaly, and for keeping a stand-in when the observed case has to be deleted.
 
-Keying is settled when the data is created. Scenarios are keyed properly from the outset. Cases already are. Nothing is re-keyed afterwards.
+Keying is settled when the data is created. Synthetic cases are keyed properly from the outset. Observed cases already are. Nothing is re-keyed afterwards.
 
 ## Links and roles
 
@@ -146,25 +153,25 @@ Cases also connect onward. A case links to a rule, and the rule links to the dec
 Replaying cases one at a time checks each in isolation. A stronger test combines all of them into a single dataset, runs the whole pipeline once from sources to reports, and validates everything together.
 
 ```text
-  cases (real keys)          --+
-                               +-->  union  -->  one dataset  -->  run pipeline end to end  -->  validate
-  scenarios and background   --+
-  (synthetic, reserved keys)
+  observed cases (real keys)        --+
+                                      +-->  union  -->  one dataset  -->  run pipeline end to end  -->  validate
+  synthetic cases and background    --+
+  (reserved keys)
 ```
 
-Because cases keep their real keys and synthetic data is keyed from a reserved range, combining them is a union. Nothing is remapped, and expected outputs stay valid as captured.
+Because observed cases keep their real keys and synthetic data is keyed from a reserved range, combining them is a union. Nothing is remapped, and expected outputs stay valid as captured.
 
 ### What assembly has to solve
 
 | Problem | Example | Approach |
 | --- | --- | --- |
 | Referential closure | A case has an order line but not its customer. | Capture the rows a case depends on when the case is captured. |
-| The same entity in two cases | Two cases both include customer 88213. | Identical rows merge. Rows that differ mean the entity changed between captures, which is recorded as history or resolved by hand. |
+| The same entity in two observed cases | Two cases both include customer 88213. | Identical rows merge. Rows that differ mean the entity changed between captures, which is recorded as history or resolved by hand. |
 | Cases captured at different times | A case from last year predates a column added since. | Snapshots are migrated when a source contract changes, as any fixture would be. |
 | Realistic surroundings | Twenty edge cases and nothing else is not a realistic table. | Generate ordinary background rows from the spec, in the reserved key range. |
 | Collisions with synthetic data | A generated key equals a real one. | Prevented by the reserved range. Checked at assembly. |
 
-Two cases that share a real entity are related in reality, and the assembled dataset keeps that relationship. Re-keying would have erased it.
+Two observed cases that share a real entity are related in reality, and the assembled dataset keeps that relationship. Re-keying would have erased it.
 
 ### What gets validated
 
@@ -185,7 +192,7 @@ The last check is worth singling out. If a case passes alone and fails in combin
 - **A test of reports, not only tables.** Cases reach the final outputs through every intermediate step.
 - **A rehearsal for cutover.** After the old system is gone, the assembled dataset is the standing end-to-end reference.
 - **A check on the run-time layer.** It shows that the right alarms fire for the right rows.
-- **A shared environment.** Development gets a dataset in which every known edge case is present and labeled. Because it contains real rows, it needs the same access controls as the cases. A scenarios-only build is the version that can be shared widely.
+- **A shared environment.** Development gets a dataset in which every known edge case is present and labeled. Because it contains real rows, it needs the same access controls as the observed cases. A build from synthetic cases only is the version that can be shared widely.
 
 ### Limits
 
