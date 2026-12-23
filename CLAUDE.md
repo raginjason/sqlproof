@@ -7,7 +7,7 @@ sqlproof is a design-stage project: a static checker that proves what SQL does t
 1. `README.md` for the idea.
 2. `docs/concepts.md` for the ideas, and `docs/glossary.md` for the vocabulary. Use these terms consistently.
 3. `docs/implementation-freedom.md` for the primary goal: free iteration on SQL without breaking the spec's guarantees.
-4. `docs/iteration-cycle.md` for how a project using the tool moves day to day.
+4. `docs/use-cases.md` and `docs/iteration-cycle.md` for how the tool is meant to be used, and how a spec changes over time.
 5. `docs/beyond-constraints.md` for what the project is aiming at beyond key and constraint checking.
 6. `docs/roadmap.md` for what v0 includes and excludes.
 

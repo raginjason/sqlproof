@@ -117,4 +117,6 @@ The project's vocabulary in one place. Each term has one meaning, and the docs u
 | Greenfield | Building something new, with people's judgment as the only reference. |
 | Oracle | An existing system used as the reference for correct output during a migration. |
 | Cutover | The point at which the spec replaces the old system as the authority. |
+| Intentional change | A recorded difference from the old system that the rewrite makes on purpose, usually a bug not carried over. |
+| Speculative column | A mart column kept on purpose although no report uses it yet. |
 | Trust ledger | The list of everything relied on but not proved. |

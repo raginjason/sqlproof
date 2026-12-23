@@ -193,6 +193,10 @@ See [cases.md](cases.md) for the fields, the link roles and the checks the links
 
 The spec should be precise enough for a test data generator to read: scopes as predicates, value domains stated, assumptions named, time bounds as numbers. See [data-generation.md](data-generation.md).
 
+## How these files change
+
+The sketches above are snapshots. [use-cases.md](use-cases.md) shows the same files changing over time as diffs, including several fields that appear only there (`excluding`, `when_missing`, `across_time`, `because`, `intentional_changes`).
+
 ## Provenance
 
 Every rule, exception and law should be able to record where it came from: a case identifier, a decision record, a person. This is what makes the spec auditable and lets edge cases trace to the clause they produced.
