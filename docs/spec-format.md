@@ -60,6 +60,8 @@ exceptions:
     on_match: assign unknown segment
 ```
 
+Fields such as `baseline_count`, `recorded_by` and `evidence` are shown in the full walkthrough in [anomaly-to-spec.md](anomaly-to-spec.md).
+
 If the handling inserts synthetic rows in an intermediate layer, state what is allowed there:
 
 ```yaml

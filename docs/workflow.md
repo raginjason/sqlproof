@@ -41,7 +41,7 @@ Generalizing from one example is the risky step, because one example fits many r
 - **Replay the cases.** The rule set must reproduce the expected output of every case it came from.
 - **Watch the ratio.** A rule that explains one case is probably the case restated. One that explains ten is a real generalization.
 
-When counterexamples to a stated truth cluster in a time window or a source, there is probably an exception with a story behind it. When they are scattered, the stated truth is wrong.
+When counterexamples to a stated truth cluster in a time window or a source, there is probably an exception with a story behind it. When they are scattered, the stated truth is wrong. [anomaly-to-spec.md](anomaly-to-spec.md) covers what to do next, step by step.
 
 ### Rules drive design
 

@@ -182,6 +182,8 @@ An exception is safe when it is:
 - **Handled:** it declares what happens to matching rows, such as assignment to an unknown member.
 - **Traceable:** it records who said so and why.
 
+[anomaly-to-spec.md](anomaly-to-spec.md) walks through the full procedure for one anomaly, from tribal knowledge to a closed exception.
+
 Exceptions shape the design. Once a rule is not universal, an inner join that assumes it would drop rows, the conservation proof fails, and the implementation is pushed toward a left join with explicit handling. The handling should remain correct whether or not the exception is ever resolved.
 
 Where handling inserts rows that did not come from the source, the spec states what is allowed, not how it is done: synthetic rows may exist only inside the exception's scope, each is tagged with the exception, and there is exactly one per missing key.

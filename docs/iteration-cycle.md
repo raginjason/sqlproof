@@ -129,7 +129,7 @@ The old system exists, runs and is the only full record of what "correct" has me
 | --- | --- | --- |
 | 1. Harvest | Collect what is known: edge cases with expected outputs, existing reports, old SQL, tribal rules. | Engineer, with agents reading the old code |
 | 2. Draft the spec | Write endpoint contracts. Lift edge cases into rules. Record stated truths together with their known exceptions. Start with the claims people care most about. | Spec owner |
-| 3. Falsify | Run each rule against history. Counterexamples refine the rule or reveal an exception nobody mentioned. | Agent, reviewed by the spec owner |
+| 3. Falsify | Run each rule against history. Counterexamples refine the rule or reveal an exception nobody mentioned. See [anomaly-to-spec.md](anomaly-to-spec.md). | Agent, reviewed by the spec owner |
 | 4. Implement | Write the new SQL in whatever shape suits the new platform. It does not have to resemble the old code. | Engineer or agent |
 | 5. Check | Inner loop until every stated claim is Proven. | Engineer or agent |
 | 6. Compare | Run old and new on the same data and diff the results. | Automated |

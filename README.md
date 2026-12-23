@@ -138,6 +138,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | --- | --- |
 | [docs/concepts.md](docs/concepts.md) | The core ideas and vocabulary. Start here. |
 | [docs/iteration-cycle.md](docs/iteration-cycle.md) | The day-to-day loops of a project that uses this, for brownfield rewrites and greenfield features. |
+| [docs/anomaly-to-spec.md](docs/anomaly-to-spec.md) | Walkthrough: turning a known data anomaly into a rule with a named exception. |
 | [docs/implementation-freedom.md](docs/implementation-freedom.md) | The primary goal: free iteration on SQL without breaking guarantees. |
 | [docs/beyond-constraints.md](docs/beyond-constraints.md) | What this proves that table constraints cannot. |
 | [docs/spec-format.md](docs/spec-format.md) | Sketches of what the spec could look like. |
