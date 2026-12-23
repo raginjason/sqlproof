@@ -86,6 +86,8 @@ Consequences:
 - **Pipeline shape is free.** Intermediate models are substitution. One model or five gives the same result.
 - **Only endpoints need contracts.** Sources and final outputs must have them. Intermediates may carry contracts as lemmas, which makes failures more local, but they are optional.
 
+[implementation-freedom.md](implementation-freedom.md) works through this with `a + b` against `b + a` and with a multi-model example.
+
 Value-level specs can be written as SQL expressions or as decision tables. Both reduce to the same internal form. SQL in the spec is limited to expressions and filter conditions. A full query with joins and grouping in the spec would dictate the implementation again.
 
 ## 6. Patterns

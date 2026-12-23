@@ -16,7 +16,23 @@ sqlproof separates three things:
 - **The SQL** makes it true. Anyone or anything can write it, in any shape.
 - **The checker** reads both and returns a verdict for each claim in the spec.
 
-The spec is stated as properties, not as a reference query, so the implementation stays open. `a + b` and `b + a` both pass. One transformation or five chained ones both pass. If the properties hold, the SQL is accepted.
+**The primary goal is to let agents and engineers iterate on transformations freely, without being able to break the spec's guarantees.**
+
+The spec is stated as properties, not as a reference query, so the implementation stays open:
+
+```yaml
+column: total
+expr: a + b
+```
+
+```text
+SELECT a + b ...                    PROVEN
+SELECT b + a ...                    PROVEN
+one query, or five chained models   PROVEN
+SELECT a + COALESCE(b, 0) ...       DISPROVEN   counterexample: {a: 1, b: NULL}
+```
+
+The checker compares meaning, not text. If the guarantees hold, the SQL is accepted, however it is written. See [docs/implementation-freedom.md](docs/implementation-freedom.md).
 
 ## What the checker returns
 
@@ -95,6 +111,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | Document | Contents |
 | --- | --- |
 | [docs/concepts.md](docs/concepts.md) | The core ideas and vocabulary. Start here. |
+| [docs/implementation-freedom.md](docs/implementation-freedom.md) | The primary goal: free iteration on SQL without breaking guarantees. |
 | [docs/beyond-constraints.md](docs/beyond-constraints.md) | What this proves that table constraints cannot. |
 | [docs/spec-format.md](docs/spec-format.md) | Sketches of what the spec could look like. |
 | [docs/architecture.md](docs/architecture.md) | Proposed components and technology choices. |
