@@ -34,10 +34,24 @@ Keep it small. Proving arbitrary SQL correct is too much. The first version prov
 
 **Exit test:** run it on one real pipeline. Does it report an assumption or a failure that existing tests missed?
 
+## v0.5: the first things a constraint cannot say
+
+v0 on its own is close to constraint reasoning. This milestone follows immediately, and it is the first real test of the idea. See [beyond-constraints.md](beyond-constraints.md).
+
+| Capability | Why it is first |
+| --- | --- |
+| Conservation law with counterexamples | Catches rows dropped by filters and NULL logic. The counterexample is built without data. |
+| Additivity safety | Catches semi-additive measures summed across time. Needs only the v0 property system. |
+| One value proof | An expression in SQL proven equal to its spec expression, to exercise the solver path end to end. |
+
+**Exit test:** does it find a real defect in a real pipeline that passes all of its existing constraints and tests?
+
 ## Later milestones
 
 | Milestone | Adds |
 | --- | --- |
+| Stability and idempotence | Proof that reruns and late data do not change final rows. As-of resolution against SCD2. |
+| Spec-level checks | Consistency between rules, definition agreement across reports, change impact. |
 | Value checker | SMT-backed proofs for expressions, `CASE` logic and decision tables. Counterexamples as rows. |
 | Exceptions | Named, bounded exceptions on rules, with closed-scope checking and declared handling. |
 | Patterns | `scd2`, `as_of`, `dedupe_latest`, snapshots, with their built-in obligations. |

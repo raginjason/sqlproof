@@ -6,7 +6,8 @@ sqlproof is a design-stage project: a static checker that proves SQL transformat
 
 1. `README.md` for the idea.
 2. `docs/concepts.md` for the vocabulary. Use these terms consistently.
-3. `docs/roadmap.md` for what v0 includes and excludes.
+3. `docs/beyond-constraints.md` for what the project is aiming at beyond key and constraint checking.
+4. `docs/roadmap.md` for what v0 includes and excludes.
 
 ## Ground rules
 

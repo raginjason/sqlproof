@@ -44,23 +44,44 @@ fact_order_line:
     net_amount:
       additive: true
       expr: gross_amount - discount_amount
+  laws:
+    - conserves sum(gross_amount) by order_date from order_lines
 ```
 
-Given SQL that joins order lines to customers, the checker would report something like:
+Given SQL that joins order lines to customers and filters on `status <> 'void'`, the checker would report something like:
 
 ```text
 fact_order_line
-  grain (order_id, line_number)         PROVEN
-  row count conserved from source       PROVEN
-  net_amount = gross - discount         PROVEN
+  grain (order_id, line_number)             PROVEN
+  net_amount = gross - discount             PROVEN
+  customer resolved as of ordered_at        PROVEN
+  conserves sum(gross_amount) by day        DISPROVEN
+    counterexample:
+      order_lines: {order_id: 1, line_number: 1, status: NULL, gross_amount: 10.00}
+    reason: status <> 'void' is not true when status is NULL, so the row is dropped
 
   assumptions relied on:
     order_lines.customer_id is never null
     order_lines.customer_id exists in customers.customer_id
-    customers.customer_id is unique
+    customers has no overlapping validity intervals per customer_id
 ```
 
-If someone changes the join to a table keyed on `(customer_id, valid_from)`, the grain claim can no longer be proven and the build stops with the reason.
+No data was read to produce that counterexample. Every key and type constraint on the output table would still pass.
+
+## More than table constraints
+
+Keys, foreign keys and not-null are the checker's inputs. What it proves are statements about the transformation, most of which no table constraint can express:
+
+- Nothing was lost or double counted between source and output.
+- A measure is not aggregated across a dimension it is not additive over.
+- Rerunning or backfilling does not change rows that were already final.
+- Two differently written expressions always produce the same value.
+- A decision table has no overlapping branches, and here is what falls to the default.
+- A rule holds except for a named, bounded case that must never grow.
+- Two systems may disagree, within stated orderings and a settling window.
+- A proposed spec change breaks exactly these downstream proofs.
+
+See [docs/beyond-constraints.md](docs/beyond-constraints.md) for each of these with an example.
 
 ## Two layers
 
@@ -74,6 +95,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | Document | Contents |
 | --- | --- |
 | [docs/concepts.md](docs/concepts.md) | The core ideas and vocabulary. Start here. |
+| [docs/beyond-constraints.md](docs/beyond-constraints.md) | What this proves that table constraints cannot. |
 | [docs/spec-format.md](docs/spec-format.md) | Sketches of what the spec could look like. |
 | [docs/architecture.md](docs/architecture.md) | Proposed components and technology choices. |
 | [docs/workflow.md](docs/workflow.md) | How a spec gets written and how it becomes the authority. |

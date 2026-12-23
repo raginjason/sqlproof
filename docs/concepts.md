@@ -113,8 +113,20 @@ A law is an invariant that relates whole datasets. Laws say a lot in one line an
 | Stability | New source rows never change output rows that were already final. |
 | Partition independence | Processing one day alone gives the same rows as processing it within a month. |
 | Derivability | A report can be computed from the mart alone, without reading sources. |
+| Additivity safety | A measure is never aggregated across a dimension it is not additive over. |
 
 Laws that relate two independent systems do not belong inside either dataset's contract. They live in their own file that references both. See [spec-format.md](spec-format.md).
+
+### Checks on the spec itself
+
+Because the spec is formal, the checker can also reason about it directly:
+
+- **Consistency:** can all rules hold at once? If not, which pair conflicts?
+- **Definition agreement:** do two reports define the same named measure identically? If not, here is the row where they differ.
+- **Ambiguity:** when a stated sentence has two readings, here is an input that separates them.
+- **Change impact:** which downstream proofs stop holding under a proposed spec change?
+
+None of these are properties of a table. See [beyond-constraints.md](beyond-constraints.md) for how these and the laws above differ from table constraints.
 
 ## 8. Required, incidental and excepted rules
 
