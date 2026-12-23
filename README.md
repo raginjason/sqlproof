@@ -2,7 +2,7 @@
 
 Static checker that proves what your SQL does to data as it flows from source to output, and lists the assumptions each proof depends on.
 
-A data contract describes what data looks like **at rest**. sqlproof specifies and proves what happens to it **in flow**: what each transformation must preserve, combine, derive and exclude on the way from one contract to the next.
+A data contract describes what data looks like **at rest**. sqlproof specifies and proves what happens to it **in flow**: what each transformation must preserve, combine, derive and exclude on the way from one contract to the next. How that flow is expressed in SQL is up to the engineer or agent.
 
 It is **not a SQL generator**. You or your agents write the SQL. sqlproof anchors what that SQL has to be, by stating the requirements concretely and proving the SQL meets them.
 
@@ -41,6 +41,14 @@ SELECT a + COALESCE(b, 0) ...       DISPROVEN   counterexample: {a: 1, b: NULL}
 ```
 
 The checker compares meaning, not text. If the guarantees hold, the SQL is accepted, however it is written. See [docs/implementation-freedom.md](docs/implementation-freedom.md).
+
+## What is not specified passes through
+
+The checker judges only what the spec states. Anything the spec is silent about is accepted without comment. That is deliberate, and it means a spec can start small.
+
+The expectation is that a spec grows with use. The more a pipeline is exercised, by new requirements, by real data and by people looking at its output, the more surprises turn up, and each one becomes a new line in the spec. Coverage is earned over time, not demanded up front.
+
+The working rule: **if you don't specify it, you don't get to have an expectation.**
 
 ## What the checker returns
 
@@ -129,7 +137,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | Document | Contents |
 | --- | --- |
 | [docs/concepts.md](docs/concepts.md) | The core ideas and vocabulary. Start here. |
-| [docs/iteration-cycle.md](docs/iteration-cycle.md) | The day-to-day loops of a project that uses this. |
+| [docs/iteration-cycle.md](docs/iteration-cycle.md) | The day-to-day loops of a project that uses this, for brownfield rewrites and greenfield features. |
 | [docs/implementation-freedom.md](docs/implementation-freedom.md) | The primary goal: free iteration on SQL without breaking guarantees. |
 | [docs/beyond-constraints.md](docs/beyond-constraints.md) | What this proves that table constraints cannot. |
 | [docs/spec-format.md](docs/spec-format.md) | Sketches of what the spec could look like. |

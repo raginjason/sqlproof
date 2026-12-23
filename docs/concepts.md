@@ -42,7 +42,18 @@ sqlproof does not generate SQL. It anchors what the SQL must be by stating requi
 - **SQL:** the implementation. It can be written by an engineer or an agent, in any structure.
 - **Checker:** a deterministic program that decides whether the SQL satisfies the spec. It contains no machine learning and gives the same answer every time.
 
-The working stance is: **if you don't specify it, you don't get to have an expectation.** The checker guards what the spec says and nothing else. When production surprises you, the fix includes a new line in the spec so the same surprise cannot happen twice.
+How the flow is expressed in SQL is up to the engineer or agent. The spec states what must hold, and the implementor chooses the form.
+
+### What is not specified passes through
+
+The working stance is: **if you don't specify it, you don't get to have an expectation.** The checker guards what the spec says and nothing else. Behavior the spec is silent about is accepted without comment.
+
+This is a deliberate default, with two consequences:
+
+- **A spec can start small.** One grain and one law is a valid spec. Nothing forces full coverage before the tool is useful.
+- **A spec grows with use.** The more a pipeline is exercised, the more is specified. New requirements, real data and people reading the output all surface behavior nobody had decided on. Each surprise becomes a new line in the spec, so the same surprise cannot happen twice.
+
+The amount of spec on a pipeline is therefore a rough measure of how much scrutiny it has had. A thin spec does not mean the pipeline is wrong. It means little has been claimed about it yet.
 
 ## 2. Two layers: design time and run time
 

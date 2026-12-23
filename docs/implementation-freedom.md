@@ -2,7 +2,7 @@
 
 A primary goal of sqlproof is to let agents and engineers iterate on data transformations freely, without being able to break the spec's guarantees.
 
-The spec fixes what must be true of the result. It says nothing about how the SQL gets there. Any implementation that the checker can prove against the guarantees is accepted, and two accepted implementations never need to be compared with each other.
+The spec fixes what must be true of the result. How that flow is expressed is up to the engineer or agent. Any implementation that the checker can prove against the guarantees is accepted, and two accepted implementations never need to be compared with each other.
 
 ## Strictness buys the freedom
 
@@ -189,4 +189,4 @@ The writer does not have to be trusted, as long as the judge is sound and the wr
 
 **Numeric types.** `a + b = b + a` holds for exact and floating-point types alike. Regrouping does not: `(a + b) + c` can differ from `a + (b + c)` for floating-point columns, and decimal arithmetic can differ in precision and overflow. The checker has to model the column types, and it must return Unknown where it cannot show the rewrite is exact.
 
-**Silence in the spec.** Two implementations that both pass can still differ wherever the spec says nothing, such as the order of rows or the value of an unspecified column. If a difference matters, it belongs in the spec.
+**Silence in the spec.** What is not specified passes through. Two implementations that both pass can still differ wherever the spec says nothing, such as the order of rows or the value of an unspecified column. If a difference matters, it belongs in the spec, and the expectation is that such lines accumulate as the pipeline is exercised.
