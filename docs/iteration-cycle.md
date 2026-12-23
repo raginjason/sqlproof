@@ -127,7 +127,7 @@ The old system exists, runs and is the only full record of what "correct" has me
 
 | Step | What happens | Who |
 | --- | --- | --- |
-| 1. Harvest | Collect what is known: edge cases with expected outputs, existing reports, old SQL, tribal rules. | Engineer, with agents reading the old code |
+| 1. Harvest | Collect what is known: edge cases with expected outputs, existing reports, old SQL, tribal rules. Import the cases with identities. See [cases.md](cases.md). | Engineer, with agents reading the old code |
 | 2. Draft the spec | Write endpoint contracts. Lift edge cases into rules. Record stated truths together with their known exceptions. Start with the claims people care most about. | Spec owner |
 | 3. Falsify | Run each rule against history. Counterexamples refine the rule or reveal an exception nobody mentioned. See [anomaly-to-spec.md](anomaly-to-spec.md). | Agent, reviewed by the spec owner |
 | 4. Implement | Write the new SQL in whatever shape suits the new platform. It does not have to resemble the old code. | Engineer or agent |
@@ -135,7 +135,7 @@ The old system exists, runs and is the only full record of what "correct" has me
 | 6. Compare | Run old and new on the same data and diff the results. | Automated |
 | 7. Classify | Sort every difference into one of three piles (below). | Agent proposes, a person confirms |
 | 8. Repeat | Until the remaining differences are all recorded as intentional. | |
-| 9. Cut over | Freeze reference inputs and outputs. The spec becomes the authority. | |
+| 9. Cut over | Freeze reference inputs and outputs. Assemble all cases into one end-to-end dataset as the standing reference. The spec becomes the authority. | |
 
 The three piles for a difference:
 

@@ -27,6 +27,15 @@ sqlproof does not have to be the generator. The requirement is that the spec is 
 | Decision tables | One row per branch, plus rows that fall to the default. |
 | Patterns | SCD2 histories with version changes, late-arriving facts, boundary timestamps. |
 | Checker counterexamples | The exact rows from a Disproven verdict, as a reusable fixture. |
+| Collected cases | One combined dataset containing every case, re-keyed and surrounded by background rows. |
+
+## Assembling all cases end to end
+
+A second generation task starts from the collected cases instead of from the spec alone. The generator takes every case, re-keys each so they cannot collide, supplies the rows they depend on, surrounds them with ordinary background data generated from the spec, and produces one coherent dataset.
+
+The whole pipeline is then run once, from sources to reports, and validated: every case's expected rows are present, every law holds across the combined data, the run-time checks fire for exactly the right rows, and each case gives the same result in the full run as it did alone.
+
+See [cases.md](cases.md#assembling-every-case-into-one-dataset) for what assembly has to solve and what is validated.
 
 ## What that is good for
 
@@ -42,6 +51,7 @@ sqlproof does not have to be the generator. The requirement is that the spec is 
 - **Declarative scopes.** Exception scopes and filters are predicates a generator can satisfy or negate, not free text.
 - **Explicit value domains.** Allowed values, ranges and formats are stated, so generated values are plausible.
 - **Named assumptions.** Each assumption has an identity, so a generator can target one.
+- **Identity and meaning kept apart.** Cases say which columns are keys that may be remapped and which values rules depend on, so cases can be combined safely.
 - **Time made explicit.** Settling windows, validity intervals and lateness bounds are numbers, not prose.
 
 Stated rules, which are a sentence and a set of tests, are the part a generator cannot use. That is one more reason to keep them few.

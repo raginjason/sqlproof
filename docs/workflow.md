@@ -30,7 +30,7 @@ Each case is triaged into one of three roles:
 | Kept as a golden test | A specific input and output for logic the property system cannot express. |
 | Turned into a run-time policy | Bad source data defines an assumption and what happens on violation. |
 
-Every case should trace to a rule, a test or a policy. A case that maps to nothing is a hole in the spec.
+Every case should trace to a rule, a test or a policy. A case that maps to nothing is a hole in the spec. [cases.md](cases.md) describes how to record that trace.
 
 ### Validating the rules
 

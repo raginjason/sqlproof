@@ -24,6 +24,7 @@
 | Exceptions | Attached to the rule they qualify |
 | Laws across datasets | A separate laws file |
 | Irreducible procedures | Stated rules with tests |
+| Collected evidence | Cases, linked to the rules they bear on |
 
 Whether dataset-level extensions ride inside ODCS `customProperties` or in a sidecar file is an open question. Cross-dataset laws should not live inside either contract.
 
@@ -166,19 +167,24 @@ fact_order_line:
 
 Only the set of source columns is recorded, not the expression. See [partial-by-design.md](partial-by-design.md#lineage-lock).
 
-## Examples
+## Cases
 
-Sample inputs with expected outputs. These are data files, not spec syntax.
+Sample inputs with expected outputs, each with a small metadata file that gives it an identity and links it to rules. The data is files, not spec syntax.
 
 ```text
-examples/fact_order_line/
-  basic/
-    order_lines.csv
-    customers.csv
-    expected.csv
-  customer_without_segment/
+cases/
+  C-0001/
+    case.yaml            # id, title, links, status, found_by, subject
+    input/
+      order_lines.csv
+      customers.csv
+    expected/
+      fact_order_line.csv
+  C-0142/
     ...
 ```
+
+See [cases.md](cases.md) for the fields, the link roles and the checks the links enable.
 
 ## Readable by a generator
 

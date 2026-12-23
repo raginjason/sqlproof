@@ -59,7 +59,8 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 | Laws | Conservation, idempotence, stability, derivability. Cross-dataset laws file. |
 | Run-time handoff | A defined format for the assumption list that a run-time tool can execute. |
 | Reconciliation | Settling windows and open items for laws between systems. |
-| Example runner | Sample inputs and expected outputs, counted alongside proofs when reporting what is anchored. |
+| Case format and runner | Cases with identities, links and statuses. Replay each case, and report orphan cases, ungrounded rules and unwitnessed exceptions. |
+| End-to-end assembly | Combine every case with generated background into one dataset, run the whole pipeline and validate, including a no-interference check. |
 | Generator-readable spec | Tighten the format so a test data generator can read contracts, assumptions, exceptions and laws. |
 | Trust ledger | Generated report of everything relied on but not proved. |
 | Soundness | Proof of the inference rules in a proof assistant, or a certificate checker. |
@@ -80,6 +81,7 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 - **Reuse.** How much of the existing grain-checking work can be reused directly?
 - **Vocabulary limit.** Where is the line between a pattern worth adding and a rule that should stay stated?
 - **Run-time target.** Which run-time tool should consume the assumption list first?
+- **Case re-keying.** How much must a case declare for its keys to be remapped safely when cases are combined?
 - **Built-in sanity rules.** Should the checker reject constant columns or always-empty outputs with no spec at all? Undecided. See [partial-by-design.md](partial-by-design.md#open-questions).
 - **Anchoring report.** Should the checker break the SQL in small ways and report what nothing notices?
 - **Name.** `sqlproof` collides with an existing PyPI package. See [naming.md](naming.md).

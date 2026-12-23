@@ -54,7 +54,7 @@ The spec is partial by design. Specifying every column would turn it into a sour
 
 - **Proofs** for the few claims that must hold for all data.
 - **A lineage lock** for where each column comes from. The tool generates it, a person approves it once, and after that only changes need review.
-- **Examples** (sample inputs with expected outputs) for exact values across every column.
+- **Examples** (sample inputs with expected outputs) for exact values across every column. Collected cases are these examples, each with an identity and links to the rules it bears on.
 
 See [docs/partial-by-design.md](docs/partial-by-design.md).
 
@@ -153,6 +153,7 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | [docs/spec-format.md](docs/spec-format.md) | Sketches of what the spec could look like. |
 | [docs/architecture.md](docs/architecture.md) | Proposed components and technology choices. |
 | [docs/workflow.md](docs/workflow.md) | How a spec gets written and how it becomes the authority. |
+| [docs/cases.md](docs/cases.md) | Recording collected cases, linking them to rules, and assembling them into one end-to-end dataset. |
 | [docs/data-generation.md](docs/data-generation.md) | A second use for the spec: input to a test data generator. |
 | [docs/prior-art.md](docs/prior-art.md) | Related work and what to reuse. |
 | [docs/roadmap.md](docs/roadmap.md) | v0 scope, later milestones and open questions. |
