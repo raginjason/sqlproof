@@ -50,6 +50,14 @@ The expectation is that a spec grows with use. The more a pipeline is exercised,
 
 The working rule: **if you don't specify it, you don't get to have an expectation.**
 
+The spec is partial by design. Specifying every column would turn it into a source-to-target mapping, and then into a second copy of the SQL. Instead, three instruments share the work:
+
+- **Proofs** for the few claims that must hold for all data.
+- **A lineage lock** for where each column comes from. The tool generates it, a person approves it once, and after that only changes need review.
+- **Examples** (sample inputs with expected outputs) for exact values across every column.
+
+See [docs/partial-by-design.md](docs/partial-by-design.md).
+
 ## What the checker returns
 
 For every claim in the spec, one of three verdicts:
@@ -138,12 +146,14 @@ A proof is only as good as its assumptions, so both layers are needed. See [docs
 | --- | --- |
 | [docs/concepts.md](docs/concepts.md) | The core ideas and vocabulary. Start here. |
 | [docs/iteration-cycle.md](docs/iteration-cycle.md) | The day-to-day loops of a project that uses this, for brownfield rewrites and greenfield features. |
+| [docs/partial-by-design.md](docs/partial-by-design.md) | Why the spec is incomplete on purpose, and how proofs, a lineage lock and examples share the work. |
 | [docs/anomaly-to-spec.md](docs/anomaly-to-spec.md) | Walkthrough: turning a known data anomaly into a rule with a named exception. |
 | [docs/implementation-freedom.md](docs/implementation-freedom.md) | The primary goal: free iteration on SQL without breaking guarantees. |
 | [docs/beyond-constraints.md](docs/beyond-constraints.md) | What this proves that table constraints cannot. |
 | [docs/spec-format.md](docs/spec-format.md) | Sketches of what the spec could look like. |
 | [docs/architecture.md](docs/architecture.md) | Proposed components and technology choices. |
 | [docs/workflow.md](docs/workflow.md) | How a spec gets written and how it becomes the authority. |
+| [docs/data-generation.md](docs/data-generation.md) | A second use for the spec: input to a test data generator. |
 | [docs/prior-art.md](docs/prior-art.md) | Related work and what to reuse. |
 | [docs/roadmap.md](docs/roadmap.md) | v0 scope, later milestones and open questions. |
 | [docs/naming.md](docs/naming.md) | Names considered and why the working name stands. |

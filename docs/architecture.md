@@ -35,6 +35,8 @@ The checker is a static tool. It runs at build time and never reads data.
 | IR | A small relational algebra: project, filter, key-join, group-by, union and a few window forms. Internal only. Nobody writes it by hand. |
 | Structural checker | Propagates properties through each operator and compares the result with the declared output contract. |
 | Value checker | Translates column expressions and spec expressions to solver terms and asks whether they can differ. |
+| Lineage lock | Derives which source columns feed each output column, and compares the result with the approved lock. |
+| Example runner | Runs sample inputs through the SQL and compares with expected outputs. This is the one part that executes SQL. |
 | Reporter | Emits verdicts, counterexamples as ordinary rows with real column names, and the assumption list. |
 
 ## The property system

@@ -43,6 +43,7 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 | Conservation law with counterexamples | Catches rows dropped by filters and NULL logic. The counterexample is built without data. |
 | Additivity safety | Catches semi-additive measures summed across time. Needs only the v0 property system. |
 | One value proof | An expression in SQL proven equal to its spec expression, to exercise the solver path end to end. |
+| Lineage lock | Cheap, since the frontend already resolves lineage. Closes the gap where a column passes its contract but comes from nowhere. |
 
 **Exit test:** does it find a real defect in a real pipeline that passes all of its existing constraints and tests?
 
@@ -58,6 +59,8 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 | Laws | Conservation, idempotence, stability, derivability. Cross-dataset laws file. |
 | Run-time handoff | A defined format for the assumption list that a run-time tool can execute. |
 | Reconciliation | Settling windows and open items for laws between systems. |
+| Example runner | Sample inputs and expected outputs, counted alongside proofs when reporting what is anchored. |
+| Generator-readable spec | Tighten the format so a test data generator can read contracts, assumptions, exceptions and laws. |
 | Trust ledger | Generated report of everything relied on but not proved. |
 | Soundness | Proof of the inference rules in a proof assistant, or a certificate checker. |
 
@@ -77,6 +80,8 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 - **Reuse.** How much of the existing grain-checking work can be reused directly?
 - **Vocabulary limit.** Where is the line between a pattern worth adding and a rule that should stay stated?
 - **Run-time target.** Which run-time tool should consume the assumption list first?
+- **Built-in sanity rules.** Should the checker reject constant columns or always-empty outputs with no spec at all? Undecided. See [partial-by-design.md](partial-by-design.md#open-questions).
+- **Anchoring report.** Should the checker break the SQL in small ways and report what nothing notices?
 - **Name.** `sqlproof` collides with an existing PyPI package. See [naming.md](naming.md).
 - **Earlier doubts.** This idea was considered earlier in 2026 and set aside. The reason was not recorded. If it resurfaces, write it down here.
 
@@ -87,4 +92,7 @@ v0 on its own is close to constraint reasoning. This milestone follows immediate
 - Replacing run-time data tests.
 - Judging whether a spec is correct or a design is good.
 - Generating SQL or any other code. Implementors write it. The checker judges it. This is a deliberate boundary, not a missing feature.
+- A complete specification of any transformation. The spec is partial by design.
+- Source-to-target mapping. Lineage is generated and approved, not written.
+- Being a data generator. The spec should be readable by one.
 - Defining a new data contract standard. Contracts describe data at rest and already have one.

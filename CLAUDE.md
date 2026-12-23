@@ -17,6 +17,7 @@ sqlproof is a design-stage project: a static checker that proves what SQL does t
 - **Fail safe.** Anything the checker has not been explicitly taught returns Unknown, never Proven.
 - **Keep the rule list short and reviewable.** Every inference rule needs a test that tries to break it.
 - **Do not grow the spec vocabulary casually.** New patterns, laws or syntax need an issue and a decision first.
+- **The spec is partial by design.** Do not push it toward a complete description or a source-to-target mapping. See `docs/partial-by-design.md`.
 - **No SQL generation.** The tool judges SQL. It never writes or rewrites it. Do not add features that emit SQL.
 - **Keep examples generic.** This repository is public. Use the order and ledger domain from the docs. Do not add details from any real company's systems or data.
 
