@@ -2,7 +2,23 @@
 
 Keep it small. The first version proves a handful of structural properties on one real pipeline.
 
-Before writing v0's rules, run the existing grain checkers on that pipeline. They already cover part of v0, and they set the bar for its exit test. See [prior-art.md](prior-art.md).
+Before writing v0's rules, run the existing grain checkers on that pipeline. They already cover part of v0, and they set the bar for its exit test.
+
+## What each milestone adds beyond existing tools
+
+Two tools, grainguard and sqlsure, already check some of this. Both are described in [prior-art.md](prior-art.md). This table is based on grainguard's README and sqlsure's package page, not their code.
+
+| Milestone | Already covered | New here |
+| --- | --- | --- |
+| v0 | Grain and fan-out (grainguard, sqlsure) | Row conservation. Counterexamples as concrete rows. The assumption list, with check queries to run against real data. |
+| v0.5 | Additivity safety (sqlsure) | Conservation of a sum with a declared exclusion. Value proofs. The lineage lock. |
+| v1 | Nothing found | Cases linked to claims, assembly, filtered production runs. |
+| v2 | Nothing found | Exceptions with closure. SCD2 and as-of patterns. Stability. |
+| v3 | Nothing found | Laws between two systems. Change impact. The trust ledger. |
+
+One difference applies from v0. Both tools check a query against declarations kept in the dbt project. Here the spec is separate from the implementation and owned by someone else, which is what the merge gate and the off-limits list depend on.
+
+v0 is the milestone with the least that is new. If its three additions find nothing on a real pipeline that grainguard misses, that counts against building it. Whether to build v0 or start from one of these tools is a decision listed under [open questions](#open-questions).
 
 ## Milestones, in order
 
@@ -107,6 +123,7 @@ Not yet decided. The roadmap needs a statement of what result would end the proj
 
 **Decisions wanted**
 
+- **Build v0, or start from an existing tool.** grainguard and sqlsure cover grain and fan-out. The alternative to writing v0 is to adopt one and add row conservation, counterexamples and the assumption list on top. Run both on the v0 pipeline before deciding.
 - **Existence rule syntax.** `exists: customer_segments on customer_id` is a placeholder.
 - **Source binding.** How a value rule or law names its source table: a `from` on the dataset, a `from` per claim, or qualified column names.
 - **Kill criteria.** See above.

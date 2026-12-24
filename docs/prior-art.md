@@ -4,7 +4,7 @@
 
 ## What looks new, and what does not
 
-Static grain and fan-out checking exists, in tools and with a mechanized theory. Existing tools also check measure additivity. Together they cover much of v0 and part of v0.5, so both tools below should be run on the v0 pipeline before any rules are written.
+Static grain and fan-out checking exists, in tools and with a mechanized theory. Existing tools also check measure additivity. Together they cover much of v0 and part of v0.5. The [roadmap](roadmap.md#what-each-milestone-adds-beyond-existing-tools) sets out the overlap milestone by milestone.
 
 Not found in the tools and papers surveyed:
 
